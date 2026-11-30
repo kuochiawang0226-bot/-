@@ -606,7 +606,7 @@ def realtime_quotes(codes: list[tuple[str, str]]) -> dict:
                       "open": bars[0]["open"] if bars else None,
                       "high": max((b["high"] for b in bars if b["high"]), default=None),
                       "low": min((b["low"] for b in bars if b["low"]), default=None),
-                      "volume": sum((b["volume"] or 0) for b in bars), "time": y["time"].strftime("%H:%M"),
+                      "volume": sum((b["volume"] or 0) for b in bars), "time": y["time"].strftime("%m/%d %H:%M"), "date": y["time"].date().isoformat(),
                       "src": "Yahoo", "intraday": [round(b["close"], 2) for b in bars]}
         except FetchError:
             continue

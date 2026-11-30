@@ -79,8 +79,8 @@ def main():
             pts = [(dt.datetime.fromtimestamp(ts, TW).time(), c) for ts, c in zip(r0.get("timestamp") or [], r0["indicators"]["quote"][0]["close"]) if c]
             pts = [x for x in pts if x[0] <= dt.time(13, 30)] or pts          # 13:30 之後那根常是錯的
             last = pts[-1][1] if pts else y["price"]
-            idx[sym] = {"name": name, "price": round(last, 2), "prev": prev,
-                        "time": y["time"].strftime("%H:%M"), "intraday": [round(b["close"], 2) for b in y["bars"]]}
+            idx[sym] = {"name": name, "price": round(last, 2), "prev": prev, "date": y["time"].date().isoformat(),
+                        "time": y["time"].strftime("%m/%d %H:%M"), "intraday": [round(b["close"], 2) for b in y["bars"]]}
         except Exception:  # noqa: BLE001
             pass
 
@@ -90,6 +90,10 @@ def main():
     mon = intraday.monitor(dtp, now, avg_volumes([w["code"] for w in watch]), asof) if watch and not news_only else None
     if news_only:
         q, idx, mon = old.get("quotes") or {}, old.get("index") or {}, old.get("daytrade")
+        od = ((mon or {}).get("updated") or "")[:10]          # 舊檔的時間只有時:分，補上那次資料的日期
+        for v in list(q.values()) + list(idx.values()):
+            if od and v.get("time") and "/" not in v["time"]:
+                v["time"], v["date"] = f"{od[5:7]}/{od[8:10]} {v['time']}", od
     q = {c: v for c, v in q.items() if c in public}
     SITE.mkdir(parents=True, exist_ok=True)
     # 新聞每次一起更新
