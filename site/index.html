@@ -1149,11 +1149,17 @@ function renderTop() {
 /* ── 資料時間標記：盤後資料標「幾月幾日收盤」，即時資料標「即時 幾點幾分」 ── */
 const mdOf = iso => iso ? iso.slice(5, 10).replace("-", "/") : "";
 const withDate = (t, iso) => !t ? "" : /\//.test(t) ? t : `${mdOf(iso || S.live?.updated || "")} ${t}`.trim();
+/* 盤後資料下一次換新的時間：今天收盤資料還沒出來時，提示「今天 16:40 更新」 */
+function dailyNext() {
+  const n = twNow(), wd = n.getDay(), m = n.getHours() * 60 + n.getMinutes(), today = twDate(n);
+  if (wd === 0 || wd === 6 || RT.holiday === today || (S.rep?.basis || "") >= today) return "";
+  return m < 1000 ? "（今天 16:40 更新）" : "（更新中）";
+}
 function stampHTML(kind, extra) {
   const r = S.rep; if (!r) return "";
   const made = `${mdOf(r.generated_at)} ${r.generated_at.slice(11, 16)}`;
   const tip = `每日分析於 ${made} 算好；每個交易日 16:40、08:00 更新`;
-  if (kind === "close") return `<span class="stamp" title="${esc(tip)}">盤後資料・${mdOf(r.basis)} 收盤</span>`;
+  if (kind === "close") return `<span class="stamp" title="${esc(tip)}">盤後資料・${mdOf(r.basis)} 收盤${dailyNext()}</span>`;
   if (kind === "made") return `<span class="stamp" title="${esc(tip)}">更新於 ${made}</span>`;
   if (kind === "text") return `<span class="stamp">${esc(extra)}</span>`;
   if (kind === "price") {
