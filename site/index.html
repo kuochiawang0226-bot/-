@@ -169,6 +169,7 @@ main{padding-block:20px 64px;max-width:1320px;width:100%}
 .pillsum .d{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600}
 .pillsum .d::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot,var(--faint))}
 .pillsum .more{margin-left:auto;font-size:.76rem;color:var(--accent);display:inline-flex;align-items:center;gap:4px}
+.digital .dday{display:block;font-size:.62em;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -1147,6 +1148,7 @@ function renderTop() {
 
 /* ── 資料時間標記：盤後資料標「幾月幾日收盤」，即時資料標「即時 幾點幾分」 ── */
 const mdOf = iso => iso ? iso.slice(5, 10).replace("-", "/") : "";
+const withDate = (t, iso) => !t ? "" : /\//.test(t) ? t : `${mdOf(iso || S.live?.updated || "")} ${t}`.trim();
 function stampHTML(kind, extra) {
   const r = S.rep; if (!r) return "";
   const made = `${mdOf(r.generated_at)} ${r.generated_at.slice(11, 16)}`;
@@ -1182,7 +1184,7 @@ function renderOverview() {
   $("#idxBig").textContent = fmt(ic, 2);
   $("#idxBig").className = "idx-big " + cls(ip);
   $("#idxCard").classList.toggle("up", ip > 0); $("#idxCard").classList.toggle("down", ip < 0);
-  $("#idxWhen").textContent = liveOn ? `・${RT.index ? "即時" : "延遲報價"} ${li.time || ""}` : `・${r.basis.slice(5).replace("-", "/")} 收盤`;
+  $("#idxWhen").textContent = liveOn ? `・${RT.index ? "即時" : "延遲報價"} ${withDate(li.time)}` : `・${mdOf(r.basis)} 收盤`;
   renderGauge();
   $("#idxDelta").className = "delta " + cls(ip);
   $("#idxDelta").textContent = `${arrow(ip)} ${fmt(Math.abs(ic - prev), 2)}（${pct(ip)}）`;
@@ -1718,7 +1720,7 @@ async function openStock(code) {
   sheetLive(code);
 }
 function sheetPx(price, chg, q) {
-  const tag = q?.src === "富果即時" ? `・即時 ${esc(q.time || "")}` : q ? `・延遲報價 ${esc(q.time || "")}` : `・${esc(S.rep.basis.slice(5).replace("-", "/"))} 收盤`;
+  const tag = q?.src === "富果即時" ? `・即時 ${esc(withDate(q.time))}` : q ? `・延遲報價 ${esc(withDate(q.time))}` : `・${esc(mdOf(S.rep.basis))} 收盤`;
   return `<div class="p">${fmt(price, pxd(price))}</div><div class="num ${cls(chg)}" style="font-weight:600;white-space:nowrap">${arrow(chg)} ${pct(chg)}<small class="muted" style="font-weight:400">${tag}</small></div>`;
 }
 /* 個股頁打開時：有富果金鑰就抓這檔的即時價，盤中開著每 30 秒跟著更新 */
@@ -1941,7 +1943,7 @@ function renderDaytrade() {
   if (!S.rep) return;
   const m = liveDaytrade(), v = m.verdict || S.rep.daytrade.verdict;
   const ph = m.phase, hhmm = (m.updated || "").slice(11, 16);
-  $("#dtPhase").innerHTML = `<div class="phase"><div class="clockwrap">${clockFace(hhmm)}<div class="digital">${esc(hhmm || "--:--")}<small>${m.replay ? "回放時間" : "最後更新"}</small></div></div><div><b>${esc(ph.label)}｜大盤${esc(plain(v.label))}</b><span class="note">${esc(ph.note)}</span></div></div>`;
+  $("#dtPhase").innerHTML = `<div class="phase"><div class="clockwrap">${clockFace(hhmm)}<div class="digital"><span class="dday">${esc(mdOf(m.updated))}</span>${esc(hhmm || "--:--")}<small>${m.replay ? "回放時間" : "最後更新"}</small></div></div><div><b>${esc(ph.label)}｜大盤${esc(plain(v.label))}</b><span class="note">${esc(ph.note)}</span></div></div>`;
   const c = m.counts;
   $("#dtCounts").innerHTML = [["go", c.go, "可進", "var(--down)"], ["watch", c.watch, "觀察", "var(--warn)"], ["no", c.no, "不適合", "var(--up)"]].map(([k, n, l, col]) => `<button type="button" data-df="${k}" aria-pressed="${S.dtF === k}" style="color:${col}"><b>${n}</b><span>${l}</span></button>`).join("");
 
@@ -2023,7 +2025,7 @@ async function pollLive() {
     const fresh = open && (Date.now() - new Date(l.updated).getTime()) < 20 * 60 * 1000;
     if (!RT.ok) {
       $("#liveStamp").classList.toggle("on", fresh);
-      $("#liveStamp").textContent = fresh ? "延遲報價 " + l.updated.slice(11, 16) : (l.daytrade?.phase?.label || "報價") + " " + l.updated.slice(11, 16);
+      $("#liveStamp").textContent = (fresh ? "延遲報價 " : (l.daytrade?.phase?.label || "報價") + " ") + mdOf(l.updated) + " " + l.updated.slice(11, 16);
     }
     if (!S.live || l.updated !== S.live.updated || S.live.rt) { S.live = l; rtApply(); if (RT.ok) rtStamp(); renderPortfolio(); renderDaytrade(); renderNews(); renderOverview(); applyStamps(); }
   } catch {}
@@ -2065,7 +2067,8 @@ function fugle(path, key = rtKey()) {      // 免費方案每分鐘 60 次：60 
   const p = rtChain.then(run, run); rtChain = p.catch(() => {}); return p;
 }
 const fv = (...xs) => { for (const x of xs) if (x != null && !isNaN(+x) && +x > 0) return +x; return null; };
-function fgTime(q) { const us = q.lastUpdated || q.lastTrade?.time || q.total?.time; return us ? hm(new Date(us / 1000 + (new Date().getTimezoneOffset() + 480) * 60000)) : hm(twNow()); }
+const mdNum = d => `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+function fgTime(q) { const us = q.lastUpdated || q.lastTrade?.time || q.total?.time, d = us ? new Date(us / 1000 + (new Date().getTimezoneOffset() + 480) * 60000) : twNow(); return `${mdNum(d)} ${hm(d)}`; }
 function fgQuote(q) {
   const price = fv(q.lastPrice, q.closePrice, q.lastTrade?.price), prev = fv(q.previousClose, q.referencePrice);
   return {price, prev, open: fv(q.openPrice), high: fv(q.highPrice), low: fv(q.lowPrice), volume: (q.total?.tradeVolume || 0) * fgUnit(q),
@@ -2142,7 +2145,7 @@ async function rtCycle(force = false) {
     const iq = fgQuote(ix); RT.index = {name: "加權指數", price: iq.price, prev: iq.prev, time: iq.time, amount: ix.total?.tradeValue || null};
     const codes = [...new Set((S.holdings || []).filter(h => h.shares > 0).map(h => h.stock_id))].slice(0, 25);
     for (const c of codes) { try { RT.quotes[c] = fgQuote(await fugle("intraday/quote/" + c)); } catch (e) { if (e.auth) throw e; } }
-    { const t0 = twNow(); RT.ok = Date.now(); RT.stamp = `${hm(t0)}:${String(t0.getSeconds()).padStart(2, "0")}`; rtApply(); rtStamp(); renderPortfolio(); renderOverview(); applyStamps(); }
+    { const t0 = twNow(); RT.ok = Date.now(); RT.stamp = `${mdNum(t0)} ${hm(t0)}:${String(t0.getSeconds()).padStart(2, "0")}`; rtApply(); rtStamp(); renderPortfolio(); renderOverview(); applyStamps(); }
     const dtc = S.rep.daytrade.watch || S.rep.daytrade.picks || [];
     const items = [];
     for (const c of dtc.slice(0, 10)) {
@@ -2154,7 +2157,7 @@ async function rtCycle(force = false) {
     const t = twNow();
     RT.dt = {updated: `${today}T${hm(t)}`, phase: rtPhase(t), verdict: S.rep.daytrade.verdict, rules: S.rep.daytrade.rules, replay: false,
       counts: Object.fromEntries(["go", "watch", "no"].map(k => [k, items.filter(i => i.status === k).length])), items};
-    RT.ok = Date.now(); RT.err = ""; RT.stamp = `${hm(t)}:${String(t.getSeconds()).padStart(2, "0")}`;
+    RT.ok = Date.now(); RT.err = ""; RT.stamp = `${mdNum(t)} ${hm(t)}:${String(t.getSeconds()).padStart(2, "0")}`;
     if (ph.key === "after") RT.after = today;
     rtApply(); rtStamp(); renderPortfolio(); renderDaytrade(); renderOverview(); applyStamps();
   } catch (e) {
