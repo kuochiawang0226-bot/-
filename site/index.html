@@ -112,8 +112,12 @@ main{padding-block:20px 64px;max-width:1320px;width:100%}
   nav.tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .topbar{padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
   .tb1 h1{font-size:1.2rem}
-  .tb1{flex-wrap:nowrap;gap:8px}
-  .tb1>div{flex:1;min-width:0}
+  .tb1{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:6px 8px}
+  .tb1>div{display:contents}
+  .tb1 .mark.sm{grid-column:1;grid-row:1}
+  .tb1 h1{grid-column:2;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb1 #liveStamp{grid-column:1/-1;grid-row:2}
+  .tb1 .basis{grid-column:1/-1;grid-row:3;line-height:1.5}
   .tb1 .spacer{display:none}
   .livedot{font-size:.68rem;white-space:nowrap}
   .tb1 .mark.sm{display:grid}
@@ -170,6 +174,18 @@ main{padding-block:20px 64px;max-width:1320px;width:100%}
 .pillsum .d::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot,var(--faint))}
 .pillsum .more{margin-left:auto;font-size:.76rem;color:var(--accent);display:inline-flex;align-items:center;gap:4px}
 .digital .dday{display:block;font-size:.62em;font-weight:600;color:var(--muted);letter-spacing:.02em}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+canvas{touch-action:pan-y}
+.sh-head h2{white-space:nowrap}
+.sh-head .row1>div:first-child{flex:1 1 auto;min-width:0}
+.pxwhen{display:block;font-size:.7rem;text-align:right;white-space:nowrap}
+.scorebadge{display:inline-flex;align-items:center;vertical-align:middle;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:6px;font-family:var(--f-num);letter-spacing:0;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.scorebadge.hi{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.scorebadge.mid{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.dtcap{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:.74rem;color:var(--muted);margin-bottom:4px}
+.dtcap b{color:var(--ink);font-size:.8rem}
+.dtcap .r{margin-left:auto;font-family:var(--f-num)}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -1170,9 +1186,10 @@ function stampHTML(kind, extra) {
   }
   return "";
 }
-const STAMP_MAP = {pre: ["今日作戰指令"], close: ["市場體檢", "類股熱力圖", "三大法人動向", "紅旗排除區", "事件雷達", "查個股", "中長期每月成績", "近 20 筆中長期紀錄"], made: ["國際盤與匯率"]};
+const STAMP_MAP = {pre: ["今日作戰指令"], close: ["市場體檢", "類股熱力圖", "三大法人動向", "紅旗排除區", "查個股", "中長期每月成績", "近 20 筆中長期紀錄"], made: ["國際盤與匯率"]};
 function applyStamps() {
   if (!S.rep) return;
+  renderEvents();
   for (const [kind, names] of Object.entries(STAMP_MAP))
     $$("main h2").forEach(h => {
       if (!names.includes(h.textContent.trim())) return;
@@ -1183,6 +1200,19 @@ function applyStamps() {
   const dt = $("#dtStamp"); if (dt) dt.innerHTML = stampHTML("text", `候選名單：${mdOf(S.rep.basis)} 收盤選出`) + (RT.ok ? `<span class="stamp live">盤中判斷即時 ${esc(RT.stamp || "")}</span>` : stampHTML("price").replace("價格", "盤中判斷"));
   const pf = $("#pfStamp"); if (pf) pf.innerHTML = stampHTML("price") + stampHTML("text", `燈號、均線、訊號：${mdOf(S.rep.basis)} 收盤`);
   const st = $("#studySub"); if (st && S.study) st.innerHTML = `${esc(S.study.period[0].slice(5))} ～ ${esc(S.study.period[1].slice(5))}｜${S.study.trades} 筆推薦 ${stampHTML("text", "回測於 " + mdOf(S.study.generated))}`;
+}
+const BIG_NEWS = /央行|升息|降息|利率決策|聯準會|Fed|FOMC|鮑爾|關稅|制裁|禁令|出口管制|地震|颱風|停班|停市|暫停交易|下市|違約|破產|戰爭|開戰|衝突升級|飛彈|熔斷|崩跌|重挫|暴跌|國安基金|斷電|停電|疫情|封城|川普|美股期貨/;
+function renderEvents() {
+  const r = S.rep; if (!r || !$("#events")) return;
+  const watch = new Set([...heldCodes(), ...r.midterm.map(p => p.code), ...(r.daytrade.watch || r.daytrade.picks || []).map(p => p.code)]);
+  const news = (S.live?.news?.length ? S.live.news : r.news) || [], since = r.basis + "T13:30";
+  const hot = news.filter(n => n.time > since && ((n.cat === "重大訊息" && n.stocks.some(x => watch.has(x.code))) || BIG_NEWS.test(n.title)))
+    .sort((a, b) => a.time < b.time ? 1 : -1).slice(0, 6);
+  const rows = hot.map(n => `<div class="row"><span class="num muted" style="white-space:nowrap;font-size:.76rem">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}</span><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none">${n.cat === "重大訊息" ? chip("重訊", "amber") + " " : ""}${esc(n.title)}</a></div>`);
+  const cal = (r.events.length ? r.events : ["近兩週無已知排定事件"]).map(e => `<div class="row">${icon("cal")}<span>${esc(e)}</span></div>`);
+  $("#events").innerHTML = (rows.length ? `<div class="note" style="margin:0 0 4px">即時大事（${esc(mdOf(r.basis))} 收盤後）</div>` + rows.join("") : `<div class="note" style="margin:0">${esc(mdOf(r.basis))} 收盤後目前沒有偵測到重大事件</div>`) + `<div class="note" style="margin:10px 0 4px">行事曆</div>` + cal.join("");
+  const nt = S.live?.news?.length ? S.live.updated : r.generated_at, h2 = [...$$("main h2")].find(h => h.textContent.trim() === "事件雷達");
+  if (h2) { const old = h2.parentElement.querySelector(":scope>.stamp"); if (old) old.outerHTML = ""; h2.insertAdjacentHTML("afterend", `<span class="stamp">隨新聞更新・${esc(mdOf(nt))} ${esc(nt.slice(11, 16))}</span>`); }
 }
 function renderOverview() {
   const r = S.rep, g = r.market.regime, m = r.market;
@@ -1253,7 +1283,7 @@ function renderOverview() {
     return `<div class="tile" data-ind="${esc(nm)}" style="background:color-mix(in srgb, ${base} ${a}%, var(--surface))${a > 45 ? ";color:#fff" : ""}"><span>${esc(nm)}</span><b>${pct(s.pct)}</b></div>`; }).join("");
   $("#secSub").textContent = `共 ${secAll.length} 類｜中位數 ${pct(m.sectors.median)}`;
   renderInst();
-  $("#events").innerHTML = (r.events.length ? r.events : ["近兩週無已知重大事件"]).map(e => `<div class="row">${icon("cal")}<span>${esc(e)}</span></div>`).join("");
+  renderEvents();
   const gs = m.gates;
   $("#gateSub").textContent = `分母 ${fmt(gs.total)} 檔｜通過 ${fmt(gs.passed)} 檔`;
   const gmax = Math.max(...gs.by_gate.map(x => x.count), 1);
@@ -1742,7 +1772,7 @@ async function openStock(code) {
 }
 function sheetPx(price, chg, q) {
   const tag = q?.src === "富果即時" ? `・即時 ${esc(withDate(q.time))}` : q ? `・延遲報價 ${esc(withDate(q.time))}` : `・${esc(mdOf(S.rep.basis))} 收盤`;
-  return `<div class="p">${fmt(price, pxd(price))}</div><div class="num ${cls(chg)}" style="font-weight:600;white-space:nowrap">${arrow(chg)} ${pct(chg)}<small class="muted" style="font-weight:400">${tag}</small></div>`;
+  return `<div class="p">${fmt(price, pxd(price))}</div><div class="num ${cls(chg)}" style="font-weight:600;white-space:nowrap">${arrow(chg)} ${pct(chg)}</div><small class="muted pxwhen">${tag.replace(/^・/, "")}</small>`;
 }
 /* 個股頁打開時：有富果金鑰就抓這檔的即時價，盤中開著每 30 秒跟著更新 */
 async function sheetLive(code) {
@@ -1774,12 +1804,14 @@ function renderSheet(code, d, row, pr) {
   const ok = pl && pl.allowed && !rep.breaker.on;
   $("#sheetIn").innerHTML = `
     <div class="sh-head">
-      <div class="row1"><div style="min-width:0"><div class="code">${esc(code)}・${esc(mkt)}・${esc(d?.i || row?.i || "")}</div><h2>${esc(name)}</h2></div>
+      <div class="row1"><div style="min-width:0"><div class="code">${esc(code)}・${esc(mkt)}・${esc(d?.i || row?.i || "")}</div><h2>${esc(name)}${d?.score != null ? ` <span class="scorebadge ${d.score >= 70 ? "hi" : d.score >= 50 ? "mid" : "lo"}" title="綜合評分（${esc(mdOf(rep.basis))} 收盤）">評分 ${d.score}</span>` : ""}</h2></div>
         <div class="px" id="shPx">${sheetPx(price, chg, q)}</div>
         <button class="sh-close" type="button" data-close aria-label="關閉">${icon("x")}</button></div>
       ${tags ? `<div class="chips">${tags}</div>` : ""}
     </div>
     <div class="sh-body">
+      ${d?.parts ? `<div class="card"><header>${icon("trophy")}<h2>綜合評分</h2>${stampHTML("close")}<span class="spacer"></span><span class="sub">RS 強度 ${d.rs ?? "—"}（全市場百分位）</span></header>
+        <div style="display:flex;gap:16px;align-items:center">${ring(d.score, 64)}<div style="flex:1;min-width:0">${partBars(d.parts)}</div></div></div>` : ""}
       ${(() => { const di = S.live?.daytrade?.items?.find(x => x.code === code && x.status !== "nodata"); return di ? `<div class="sec-title" style="margin:0"><svg class="i" style="color:var(--accent)"><use href="#i-bolt"/></svg><h2>當沖即時判斷</h2><span class="sub">更新 ${esc((S.live.daytrade.updated || "").slice(11, 16))}</span></div>${dtCard(di, true)}` : ""; })()}
       ${d ? `<div class="card">
         <header><h2>K 線</h2><span class="legend" id="kLegend"></span><span class="spacer"></span>
@@ -1800,8 +1832,6 @@ function renderSheet(code, d, row, pr) {
         <div class="checks">${d.checks.map(([k, v]) => `<div><span class="ck ${v ? "y" : "n"}">${v ? "✓" : "✗"}</span>${esc(k)}</div>`).join("")}</div>
         <div class="kv" style="margin-top:14px"><div><span>RSI(14)</span><b>${t.rsi ?? "—"}</b></div><div><span>KD</span><b>${t.k ?? "—"} / ${t.d ?? "—"}</b></div><div><span>MACD 柱</span><b class="${cls(t.macd)}">${t.macd ?? "—"}</b></div>
           <div><span>ATR 波動</span><b>${t.atr_pct ?? "—"}%</b></div><div><span>量比(對20日)</span><b>${t.vol_ratio ?? "—"}</b></div><div><span>乖離月線</span><b class="${cls(t.bias20)}">${pct(t.bias20, 1)}</b></div></div></div>` : ""}
-      ${d?.parts ? `<div class="card"><header>${icon("trophy")}<h2>綜合評分</h2>${stampHTML("close")}<span class="spacer"></span><span class="sub">RS 強度 ${d.rs ?? "—"}（全市場百分位）</span></header>
-        <div style="display:flex;gap:16px;align-items:center">${ring(d.score, 64)}<div style="flex:1;min-width:0">${partBars(d.parts)}</div></div></div>` : ""}
       <div class="card"><header>${icon("users")}<h2>籌碼</h2>${d?.insti?.length ? stampHTML("text", "法人至 " + d.insti[d.insti.length - 1].d.slice(5).replace("-", "/")) : stampHTML("close")}<span class="spacer"></span><span class="sub">單位：張</span></header>
         ${ins.length ? `<div class="tablewrap"><table><thead><tr><th class="l">日期</th><th>外資</th><th>投信</th><th>自營商</th><th>合計</th></tr></thead><tbody>${ins.map(x => `<tr><td class="l num">${esc(x.d.slice(5).replace("-", "/"))}</td><td class="num ${cls(x.foreign)}">${fmt(x.foreign)}</td><td class="num ${cls(x.trust)}">${fmt(x.trust)}</td><td class="num ${cls(x.dealer)}">${fmt(x.dealer)}</td><td class="num ${cls(x.total)}"><b>${fmt(x.total)}</b></td></tr>`).join("")}</tbody></table></div>` : `<p class="note">法人資料暫缺</p>`}
         <div class="kv" style="margin-top:12px"><div><span>當沖比</span><b>${d?.chips?.dt_ratio ?? "—"}%</b></div><div><span>借券賣出比</span><b>${d?.chips?.sbl_ratio ?? "—"}%</b></div><div><span>融資增減(張)</span><b class="${cls(d?.chips?.margin_chg)}">${fmt(d?.chips?.margin_chg)}</b></div></div>
@@ -1903,16 +1933,19 @@ function drawK(hover = null) {
 }
 
 /* ───────── 當沖即時 ───────── */
-function dtChart(p, v, w = 320, h = 84) {
-  if (!p || p.length < 2) return `<svg class="dtchart" viewBox="0 0 ${w} ${h}" aria-hidden="true"><text x="8" y="${h / 2}" fill="var(--faint)" font-size="11">尚無盤中走勢</text></svg>`;
-  const all = [...p, ...(v || [])], mn = Math.min(...all), mx = Math.max(...all), r = mx - mn || 1;
+function dtChart(p, v, prev, t, w = 320, h = 84) {
+  if (!p || p.length < 2) return `<div class="dtwrap"><div class="dtcap">今天的走勢</div><svg class="dtchart" viewBox="0 0 ${w} ${h}" aria-hidden="true"><text x="8" y="${h / 2}" fill="var(--faint)" font-size="11">開盤後才有今天的走勢</text></svg></div>`;
+  const all = [...p, ...(v || []), ...(prev ? [prev] : [])], mn = Math.min(...all), mx = Math.max(...all), r = mx - mn || 1;
   const X = i => 2 + i / (p.length - 1) * (w - 4), Y = val => h - 6 - (val - mn) / r * (h - 12);
   const line = arr => arr.map((val, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(val).toFixed(1)).join("");
-  const col = p[p.length - 1] >= p[0] ? "var(--up)" : "var(--down)";
-  return `<svg class="dtchart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+  const col = p[p.length - 1] >= (prev || p[0]) ? "var(--up)" : "var(--down)";
+  const hi = Math.max(...p), lo = Math.min(...p);
+  return `<div class="dtwrap"><div class="dtcap"><b>今天的走勢</b><span>09:00 → ${esc(t || "現在")}｜每 5 分鐘一點</span><span class="r">高 ${fmt(hi, pxd(hi))}・低 ${fmt(lo, pxd(lo))}</span></div>
+    <svg class="dtchart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    ${prev ? `<path d="M2 ${Y(prev).toFixed(1)}H${w - 2}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : ""}
     ${v ? `<path d="${line(v)}" fill="none" stroke="var(--info)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}
     <path d="${line(p)}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <circle cx="${X(p.length - 1).toFixed(1)}" cy="${Y(p[p.length - 1]).toFixed(1)}" r="3" fill="${col}"/></svg>`;
+    <circle cx="${X(p.length - 1).toFixed(1)}" cy="${Y(p[p.length - 1]).toFixed(1)}" r="3" fill="${col}"/></svg></div>`;
 }
 function dtLevels(i) {
   const L = i.levels || {};
@@ -1927,7 +1960,7 @@ function dtCard(i, inSheet = false) {
     <div class="dth"><span class="dtbadge"><i class="sq"></i>${esc(plain(i.label))}</span>${i.tier ? chip(i.tier, i.tier === "主要候選" ? "gold" : "") : ""}${i.tag ? chip(i.tag, "amber") : ""}<span class="spacer"></span><span class="note num">${esc(i.time || "")}</span></div>
     ${inSheet ? "" : `<div class="ph"><div class="who"><div class="code">${esc(i.code)}・${esc(i.industry || "")}</div><div class="name">${esc(i.name)}</div></div>
       <div class="px"><div class="p num">${fmt(i.price ?? i.prev_close, pxd(i.price ?? i.prev_close))}</div><div class="num ${cls(i.chg)}">${i.chg != null ? arrow(i.chg) + " " + pct(i.chg) : "昨收"}</div></div></div>`}
-    ${i.spark ? `${dtChart(i.spark, i.vspark)}<div class="legend"><span><i style="background:var(--ink)"></i>現價</span><span><i style="background:var(--info)"></i>VWAP</span></div>` : ""}
+    ${i.spark ? `${dtChart(i.spark, i.vspark, i.prev_close, i.time)}<div class="legend"><span><i style="background:var(--up)"></i>價格（實線）</span><span><i style="background:var(--info)"></i>VWAP 均價（藍虛線）</span><span><i style="background:var(--faint)"></i>昨收</span></div>` : ""}
     <div class="lv">${lv}</div>
     ${i.checks?.length ? `<div class="cklist">${i.checks.map(c => `<div><span class="ck ${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span>${esc(c.k)}${c.bonus ? "（加分）" : ""}<span class="v">${esc(c.v || "")}</span></div>`).join("")}</div>` : ""}
     <ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
