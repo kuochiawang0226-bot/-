@@ -1158,7 +1158,7 @@ function stampHTML(kind, extra) {
   if (kind === "text") return `<span class="stamp">${esc(extra)}</span>`;
   if (kind === "price") {
     if (RT.ok) return `<span class="stamp live">價格即時 ${esc(RT.stamp || "")}</span>`;
-    const t = S.live?.updated; return t && t.slice(0, 10) > r.basis ? `<span class="stamp">價格：延遲報價 ${mdOf(t)} ${t.slice(11, 16)}</span>` : `<span class="stamp">價格：${mdOf(r.basis)} 收盤</span>`;
+    const t = S.live?.news_only ? S.live?.daytrade?.updated : S.live?.updated; return t && t.slice(0, 10) >= r.basis ? `<span class="stamp">價格：延遲報價 ${mdOf(t)} ${t.slice(11, 16)}</span>` : `<span class="stamp">價格：${mdOf(r.basis)} 收盤</span>`;
   }
   return "";
 }
