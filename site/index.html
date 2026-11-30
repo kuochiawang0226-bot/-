@@ -1160,6 +1160,8 @@ function stampHTML(kind, extra) {
   const made = `${mdOf(r.generated_at)} ${r.generated_at.slice(11, 16)}`;
   const tip = `每日分析於 ${made} 算好；每個交易日 16:40、08:00 更新`;
   if (kind === "close") return `<span class="stamp" title="${esc(tip)}">盤後資料・${mdOf(r.basis)} 收盤${dailyNext()}</span>`;
+  if (kind === "pre") return r.generated_at.slice(0, 10) > r.basis && r.market.regime.premarket
+    ? `<span class="stamp" title="${esc(tip)}">盤前更新・${made}（含夜盤、美股）</span>` : stampHTML("close");
   if (kind === "made") return `<span class="stamp" title="${esc(tip)}">更新於 ${made}</span>`;
   if (kind === "text") return `<span class="stamp">${esc(extra)}</span>`;
   if (kind === "price") {
@@ -1168,7 +1170,7 @@ function stampHTML(kind, extra) {
   }
   return "";
 }
-const STAMP_MAP = {close: ["市場體檢", "今日作戰指令", "類股熱力圖", "三大法人動向", "紅旗排除區", "事件雷達", "查個股", "中長期每月成績", "近 20 筆中長期紀錄"], made: ["國際盤與匯率"]};
+const STAMP_MAP = {pre: ["今日作戰指令"], close: ["市場體檢", "類股熱力圖", "三大法人動向", "紅旗排除區", "事件雷達", "查個股", "中長期每月成績", "近 20 筆中長期紀錄"], made: ["國際盤與匯率"]};
 function applyStamps() {
   if (!S.rep) return;
   for (const [kind, names] of Object.entries(STAMP_MAP))
@@ -1214,6 +1216,19 @@ function renderOverview() {
 
   const orders = [];
   const pf = currentPortfolio();
+  // 盤前風向（台股收盤後才發生的事：夜盤、美股、費半、台積電 ADR、VIX）放第一條
+  const pre = g.premarket;
+  if (pre) {
+    const col = {red: "red", amber: "amber", green: "green", calm: "green"}[pre.level];
+    const main = pre.items.filter(i => i.sev !== "calm"), show = (main.length ? main : pre.items).slice(0, 4);
+    orders.push({sev: col, ic: pre.level === "red" ? "alert" : "globe", t: `${pre.label}：${show.map(i => i.k + " " + i.v).join("、")}`,
+      why: pre.level === "red" ? "台股收盤後出現利空：今天新單等開盤 30 分鐘確認方向，當沖已自動降一級" : pre.level === "amber" ? "盤前有雜音：開盤先觀察，不追第一根" : pre.level === "green" ? "盤前氣氛偏多，但仍依紀律、不追高" : "盤前沒有大變化，照計畫走"});
+  }
+  // 收盤後才公布、跟我的持股或今天名單有關的重大訊息
+  const watchCodes = new Set([...heldCodes(), ...r.midterm.map(p => p.code), ...(r.daytrade.watch || r.daytrade.picks || []).map(p => p.code)]);
+  const newsAll = (S.live?.news?.length ? S.live.news : r.news) || [];
+  newsAll.filter(n => n.cat === "重大訊息" && n.time > r.basis + "T14:00" && n.stocks.some(x => watchCodes.has(x.code))).slice(0, 3)
+    .forEach(n => { const st = n.stocks.find(x => watchCodes.has(x.code)); orders.push({sev: "amber", ic: "news", t: `${st.code} ${st.name} 盤後重大訊息：${n.title}`, why: `${mdOf(n.time)} ${n.time.slice(11, 16)} 公布｜點開看個股`, code: st.code}); });
   if (pf) pf.actions.forEach(a => orders.push({sev: a.level === "🟡" ? "amber" : "red", ic: a.level === "🚨" ? "alert" : "shield", t: a.text, why: a.level === "🚨" ? "部位超標：先降風險，優先於任何新進場" : "依停損紀律處理，不挪線、不攤平", code: a.code}));
   orders.push({sev: r.breaker.on ? "red" : "green", ic: "pulse", t: r.breaker.text.replace(/^\S+\s/, ""), why: r.breaker.why, href: "#backtest"});
   const go = r.midterm.filter(p => /🟢/.test(p.status));

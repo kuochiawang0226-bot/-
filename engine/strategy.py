@@ -142,6 +142,59 @@ def apply_gates(stocks: dict, disposal: dict) -> dict:
 
 
 # ═════════════════════════ 中長期 Top5（SKILL 相對吸籌法）═════════════════════════
+def premarket(glob: dict, night: dict | None, basis) -> dict | None:
+    """盤前風向：前一天台股收盤之後才發生的事（台指夜盤、美股、費半、台積電 ADR、VIX）。
+    只有資料比台股收盤新（早上 08:00 那次）才算；回傳 level：red 偏空／amber 小心／green 偏多／calm 平穩。"""
+    b = basis.isoformat() if hasattr(basis, "isoformat") else str(basis)
+    items = []
+
+    def add(sev, k, v, why):
+        items.append({"sev": sev, "k": k, "v": v, "why": why})
+    if night and str(night.get("session_end", "")) > b and night.get("pct") is not None:
+        x = night["pct"]
+        sev = "red" if x <= -1.5 else "amber" if x <= -0.8 else "green" if x >= 0.8 else "calm"
+        add(sev, "台指期夜盤", f"{x:+.2f}%", "夜盤是今天開盤最直接的預告" if sev != "calm" else "夜盤平穩")
+    g = lambda k: glob.get(k) if (glob.get(k) or {}).get("date", "") >= b and (glob.get(k) or {}).get("pct") is not None else None
+    sox, ixic, tsm, vix = g("^SOX"), g("^IXIC"), g("TSM"), g("^VIX")
+    if sox:
+        x = sox["pct"]; add("red" if x <= -3 else "amber" if x <= -1.5 else "green" if x >= 2 else "calm", "費城半導體", f"{x:+.2f}%", "電子權值股開盤方向")
+    if tsm:
+        x = tsm["pct"]; add("red" if x <= -3 else "amber" if x <= -1.5 else "green" if x >= 2 else "calm", "台積電 ADR", f"{x:+.2f}%", "台積電開盤參考")
+    if ixic:
+        x = ixic["pct"]; add("red" if x <= -2.5 else "amber" if x <= -1.2 else "green" if x >= 1.5 else "calm", "那斯達克", f"{x:+.2f}%", "科技股情緒")
+    if vix:
+        c, x = vix.get("close") or 0, vix["pct"]
+        add("red" if c >= 30 else "amber" if c >= 25 or x >= 20 else "calm", "VIX 恐慌指數", f"{c:.1f}（{x:+.1f}%）", "30 以上市場恐慌、25 以上偏緊張")
+    if not items:
+        return None
+    sevs = [i["sev"] for i in items]
+    reds, ambers, greens = sevs.count("red"), sevs.count("amber"), sevs.count("green")
+    if reds:
+        level, label = "red", "盤前偏空"
+    elif ambers >= 2 or (ambers and not greens):
+        level, label = "amber", "盤前小心"
+    elif greens >= 2 and not ambers:
+        level, label = "green", "盤前偏多"
+    else:
+        level, label = "calm", "盤前中性"
+    return {"level": level, "label": label, "items": items,
+            "asof": max([str((night or {}).get("session_end", ""))] + [str((glob.get(k) or {}).get("date", "")) for k in ("^SOX", "TSM", "^IXIC", "^VIX")])}
+
+
+def apply_premarket(regime: dict, pre: dict | None) -> None:
+    """盤前偏空：當沖降一級、中長期今天先等開盤確認（寫進 regime，選股與網站都會跟著用）。"""
+    regime["premarket"] = pre
+    if not pre or pre["level"] != "red":
+        return
+    dt_ = regime["daytrade"]
+    why = "盤前偏空：" + "、".join(f"{i['k']} {i['v']}" for i in pre["items"] if i["sev"] == "red")
+    if dt_.get("key") == "green":
+        regime["daytrade"] = {**dt_, "key": "yellow", "label": "🟡 減量", "why": list(dt_.get("why") or []) + [why]}
+    elif dt_.get("key") == "yellow":
+        regime["daytrade"] = {**dt_, "key": "red", "label": "🔴 停做", "why": list(dt_.get("why") or []) + [why]}
+    regime.setdefault("notes", []).append(why + "，今天新單等開盤 30 分鐘確認方向")
+
+
 def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) -> list[dict]:
     pool = []
     for s in stocks.values():
