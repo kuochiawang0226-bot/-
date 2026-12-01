@@ -729,10 +729,12 @@ canvas{max-width:100%}
         </div>
         <div id="ed-shot" hidden>
           <label class="drop" id="drop" for="shotIn">把券商 App 的「庫存」或「成交回報」截圖拖到這裡、直接貼上，或點一下選擇圖片<input type="file" id="shotIn" accept="image/*" hidden></label>
+          <p class="note" style="margin-bottom:0">上傳庫存截圖後會先列出辨識結果讓您核對；預設勾選「整份取代」，按「套用」就整套換新（原本設的停損、目標會保留）。</p>
           <p class="note" id="shotMsg"></p>
         </div>
         <div id="parsed" hidden style="margin-top:14px">
           <h3>確認解析結果</h3>
+          <label class="note" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="replaceAll" style="width:auto"> 用這份取代全部持股（沒列到的股票會從持股移除）</label>
           <div class="tablewrap"><table id="parsedTable"></table></div>
           <div class="actions" style="margin-top:8px"><button class="btn primary" type="button" id="applyBtn">套用到持股</button><button class="btn" type="button" id="cancelBtn">取消</button></div>
         </div>
@@ -1618,20 +1620,68 @@ function nameIndex() {
 }
 function cleanOcr(line) {
   return line.replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，、]/g, ",").replace(/[．。]/g, ".").replace(/[：:]/g, " ")
-    .replace(/(?<=\d)[Oo](?=[\d,.]|$)|(?<=[\d,.])[Oo]/g, "0").replace(/(?<=\d)[lI|](?=\d)/g, "1").replace(/(?<=\d)[Ss](?=\d)/g, "5").replace(/(?<=\d) (?=\d{3}\b)/g, ",").trim();
+    .replace(/(?<=\d)[Oo](?=[\d,.]|$)|(?<=[\d,.])[Oo]/g, "0").replace(/(?<=\d)[lI|](?=\d)/g, "1").replace(/(?<=\d)[Ss](?=\d)/g, "5").replace(/(?<=\d) (?=\d{3}\b)/g, ",")
+    .replace(/(?<=[一-鿿])\s+(?=[一-鿿])/g, "").replace(/[|｜「」『』【】\[\]]/g, " ").replace(/\s{2,}/g, " ").trim();
+}
+/* 截圖辨識常把字辨認錯：用「字的重疊程度」找最像的股票名稱（例：「大灣50E2」→ 元大台灣50正2） */
+function fuzzyName(txt) {
+  const t = txt.replace(/[^一-鿿A-Za-z0-9]/g, ""); if (t.length < 2) return null;
+  const held = heldCodes(), bag = x => { const m = new Map(); for (const ch of x) m.set(ch, (m.get(ch) || 0) + 1); return m; }, tb = bag(t);
+  let best = null;
+  for (const [n, c] of nameIndex()) {
+    const nb = bag(n); let common = 0; for (const [ch, k] of tb) common += Math.min(k, nb.get(ch) || 0);
+    const score = 2 * common / (t.length + n.length) + (held.has(c) ? 0.03 : 0);
+    if (!best || score > best.score) best = {n, c, score};
+  }
+  return best && best.score >= 0.6 ? best : null;
+}
+/* 券商庫存表（股數、成本均價、投資成本、現價…）：用「投資成本 ÷ 股數」反推均價，不怕小數點被辨識掉 */
+function tableRow(rest, now) {
+  const raw = (rest.replace(/[+-]?[\d.,]+\s*%/g, " ").match(/\d[\d.,]*\d|\d/g) || []);
+  const cands = [];
+  raw.forEach((tk, ti) => {
+    const seps = [...tk.matchAll(/[.,]/g)].map(m => m.index);
+    const add = (str, pos) => { if (!/^\d+$|^\d{1,3}([.,]\d{3})+$|^\d+\.\d{1,2}$/.test(str)) return; const v = parseFloat(str.replace(/[.,](?=\d{3}(\D|$))/g, "").replace(/,/g, "")); if (!isNaN(v)) cands.push({v, i: ti + pos / 100, str}); };
+    add(tk, 0);
+    seps.forEach(k => { add(tk.slice(0, k), 0); add(tk.slice(k + 1), k + 1); });
+  });
+  const digitsOf = x => String(x).replace(/\D/g, "").replace(/^0+|0+$/g, "");
+  let best = null;
+  for (const a of cands) {
+    if (!Number.isInteger(a.v) || a.v < 1 || a.v > 5e7) continue;
+    for (const b of cands) {
+      if (b.i <= a.i || b.v <= a.v) continue;
+      const avg = b.v / a.v; if (!now || avg / now < 0.25 || avg / now > 4) continue;
+      const avgD = digitsOf(avg.toFixed(2));
+      const near = (x, y, tol) => [1, 10, 100].some(k => Math.abs(x / k / y - 1) < tol);          // 小數點被辨識掉也認得（7742 ≈ 77.42）
+      const mid = cands.some(c => c.i > a.i && c.i < b.i && avgD && digitsOf(c.str).startsWith(avgD.slice(0, 3)));    // 中間那格就是均價
+      const be = cands.some(c => c.i > b.i && near(c.v, avg, 0.025));                                                    // 損益平衡價接近均價
+      const sig = cands.some(px => px.i > b.i && cands.some(mv => mv.i > px.i && [1, 0.1, 0.01].some(k => Math.abs(mv.v / (a.v * px.v * k) - 1) < 0.012)));   // 後面有「現價」和「市值＝股數×現價」
+      if (!sig && !(mid && be)) continue;                                                                                // 證據不夠就不當成庫存表
+      let score = 1 - Math.abs(Math.log(avg / now)) * 0.3 + (mid ? 1 : 0) + (be ? 0.5 : 0) + (sig ? 1 : 0) - a.i * 0.05;
+      if (!best || score > best.score) best = {shares: a.v, cost: +avg.toFixed(2), score};
+    }
+  }
+  return best;
 }
 function parseText(txt) {
   const out = [];
   for (let line of txt.split(/\n+/)) {
     line = cleanOcr(line); if (!line) continue;
-    let code = null, at = -1, len = 0;
-    for (const m of line.matchAll(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])/g)) { if (S.byCode[m[1]] || (S.holdings || []).some(h => h.stock_id === m[1])) { code = m[1]; at = m.index; len = m[0].length; break; } }
+    let code = null, at = -1, len = 0, viaTable = false;
+    const lead = line.replace(/^(買進|賣出|買|賣)\s*/, "");
+    if (/^[一-鿿]/.test(lead)) {
+      const head = /現股|現有|融資|融券/.test(lead) ? lead.split(/現股|現有|融資|融券/)[0] : (lead.match(/^[一-鿿][一-鿿A-Za-z0-9*-]*/) || [""])[0].replace(/(?<=[一-鿿])\d{3,}$/, "");
+      const exact = nameIndex().find(([n]) => head.includes(n)), fz = exact ? {n: exact[0], c: exact[1]} : fuzzyName(head);
+      if (fz) { code = fz.c; at = line.indexOf(head); len = head.length; viaTable = true; }
+    }
+    if (!code) for (const m of line.matchAll(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])/g)) { if (S.byCode[m[1]] || (S.holdings || []).some(h => h.stock_id === m[1])) { code = m[1]; at = m.index; len = m[0].length; break; } }
     if (!code) { const m = line.match(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])(?!\s*(?:股|張))/); if (m && !/張|股/.test(line.slice(m.index + m[0].length, m.index + m[0].length + 2))) { code = m[1]; at = m.index; len = m[0].length; } }
     if (!code) { const hit = nameIndex().find(([n]) => line.includes(n)); if (hit) { code = hit[1]; at = line.indexOf(hit[0]); len = hit[0].length; } }
     if (!code) continue;
     const mode = /賣出|賣/.test(line) ? "sell" : /買進|買/.test(line) ? "buy" : "set";
     const rest = line.slice(at + len);
-    const name = (rest.match(/^[\s,]*([一-鿿\-A-Za-z*]+)/) || [])[1] || S.byCode[code]?.n || "";
+    const name = viaTable ? (S.byCode[code]?.n || "") : (rest.match(/^[\s,]*([一-鿿\-A-Za-z*]+)/) || [])[1] || S.byCode[code]?.n || "";
     let shares = null; const lot = rest.match(/([\d,.]+)\s*張/), sh = rest.match(/([\d,]+)\s*股/);
     if (lot) shares = Math.round(parseFloat(lot[1].replace(/,/g, "")) * 1000); else if (sh) shares = parseInt(sh[1].replace(/,/g, ""));
     const priceM = rest.match(/(?:均價|成本|價|@)\s*([\d,]+(?:\.\d+)?)/);
@@ -1639,7 +1689,8 @@ function parseText(txt) {
     let nums = (rest.replace(/停損\s*[\d,.]+|目標\s*[\d,.]+|[+-]?[\d.]+\s*%/g, "").match(/[\d,]+(?:\.\d+)?/g) || []).map(x => parseFloat(x.replace(/,/g, ""))).filter(x => !isNaN(x));
     if (lot || sh) { const used = lot ? parseFloat(lot[1].replace(/,/g, "")) : shares; const i = nums.indexOf(used); if (i >= 0) nums.splice(i, 1); }
     let price = priceM ? parseFloat(priceM[1].replace(/,/g, "")) : null;
-    const now = S.byCode[code]?.p;
+    const now = priceOf(code).p || S.byCode[code]?.p;
+    if (viaTable && shares == null && price == null) { const t = tableRow(rest.replace(/^\s*(現股|現有|融資|融券)/, ""), now); if (t) { shares = t.shares; price = t.cost; nums = []; } }
     if (shares == null) {                       // 沒寫「股／張」：整數且最大的當股數（券商庫存多半以股為單位）
       const ints = nums.filter(x => Number.isInteger(x) && x >= 1 && (!now || Math.abs(x / now - 1) > 0.3));
       if (ints.length) { shares = ints[0]; nums.splice(nums.indexOf(shares), 1); }
@@ -1678,9 +1729,14 @@ function showParsed(rows, src) {
 }
 $("#parsedTable").addEventListener("input", e => { const i = e.target.dataset.i, f = e.target.dataset.f; if (i == null) return; const v = e.target.value; pending[i][f] = ["shares", "buy_price", "stop_loss"].includes(f) ? (v === "" ? null : Number(v)) : v; });
 $("#parsedTable").addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (d) { pending.splice(+d.dataset.del, 1); showParsed(pending, ""); } });
-$("#parseBtn").addEventListener("click", () => showParsed(parseText($("#hText").value), "文字"));
+$("#parseBtn").addEventListener("click", () => { showParsed(parseText($("#hText").value), "文字"); $("#replaceAll").checked = false; });
 $("#cancelBtn").addEventListener("click", () => { pending = []; $("#parsed").hidden = true; });
 $("#applyBtn").addEventListener("click", () => {
+  if ($("#replaceAll").checked) {                 // 整份取代：保留原本設定的停損、目標、類型
+    const old = Object.fromEntries((S.holdings || []).map(h => [h.stock_id, h]));
+    S.holdings = pending.filter(r => r.mode !== "sell" && r.shares > 0).map(({mode, ...h}) => ({lot_type: "現股", ...(old[h.stock_id] || {}), ...Object.fromEntries(Object.entries(h).filter(([, v]) => v != null && v !== "")), stock_name: h.stock_name || S.byCode[h.stock_id]?.n || h.stock_id}));
+    saveLocal(); const n = S.holdings.length; pending = []; $("#parsed").hidden = true; renderPortfolio(); renderOverview(); toast(`已整份換成 ${n} 檔持股並加密儲存`); return;
+  }
   pending.forEach(r => { const {mode, ...h} = r; if (!h.stock_name) h.stock_name = S.byCode[h.stock_id]?.n || h.stock_id; upsert(h, mode); });
   saveLocal(); pending = []; $("#parsed").hidden = true; renderPortfolio(); renderOverview(); toast("已套用並加密儲存");
 });
@@ -1703,7 +1759,7 @@ async function readShot(file) {
     const {data} = await Tesseract.recognize(img, "chi_tra+eng");
     msg.textContent = "辨識完成，已把文字放到「貼文字」，請核對數字。";
     $("#hText").value = data.text.split("\n").map(cleanOcr).filter(l => /\d{3}/.test(l) && (/\d{4}/.test(l) || nameIndex().some(([n]) => l.includes(n)))).join("\n");
-    $$("#editSeg button")[1].click(); showParsed(parseText($("#hText").value), "截圖");
+    $$("#editSeg button")[1].click(); showParsed(parseText($("#hText").value), "截圖"); $("#replaceAll").checked = pending.length >= 2;
   } catch (e) { msg.textContent = "無法辨識截圖：請改用「貼文字」手動輸入。"; }
 }
 const drop = $("#drop");
