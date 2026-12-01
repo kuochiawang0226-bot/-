@@ -1813,6 +1813,7 @@ seg($("#scrSeg"), k => { scrFilter = k; scrLimit = 150; renderScreener(); });
 /* ───────── 個股側頁 ───────── */
 async function loadDetail(code) {
   if (S.priv?.details?.[code]) return S.priv.details[code];
+  if (S.byCode[code]?.m === "興") return null;      // 興櫃沒有每日技術分析檔，不用去抓
   try { return await getJSON(`data/stock/${encodeURIComponent(code)}.json`); } catch { return null; }
 }
 async function openStock(code) {
