@@ -6152,5 +6152,33 @@
   "note": "正常",
   "target": 210.0,
   "stopPrice": 186.0
+ },
+ {
+  "basis": "2026-12-02",
+  "entry_date": "2026-12-01",
+  "type": "綜合評分",
+  "code": "1477",
+  "name": "聚陽",
+  "market": "上市",
+  "entry": 243.5,
+  "scored": false,
+  "status": "⏳ 等訊號",
+  "note": "正常",
+  "target": 255.675,
+  "stopPrice": 226.455
+ },
+ {
+  "basis": "2026-12-02",
+  "entry_date": "2026-12-01",
+  "type": "綜合評分",
+  "code": "1476",
+  "name": "儒鴻",
+  "market": "上市",
+  "entry": 387.0,
+  "scored": false,
+  "status": "⏳ 等訊號",
+  "note": "正常",
+  "target": 406.35,
+  "stopPrice": 359.91
  }
 ]

@@ -1871,5 +1871,29 @@
   "scored": false,
   "status": "",
   "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-02",
+  "entry_date": "2026-12-01",
+  "type": "當沖",
+  "code": "6182",
+  "name": "合晶",
+  "market": "上櫃",
+  "entry": 72.3,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-02",
+  "entry_date": "2026-12-01",
+  "type": "當沖",
+  "code": "2317",
+  "name": "鴻海",
+  "market": "上市",
+  "entry": 226.5,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
