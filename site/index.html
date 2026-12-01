@@ -1549,6 +1549,16 @@ document.addEventListener("click", async e => {
     await openVault(name, pw); store.set("autoVault", {name, pw}); toast(`已建立「${name}」的持股`);
   }
   if (e.target.closest("#logoutBtn")) logoutHoldings();
+  if (e.target.closest("#vPwBtn")) $("#vPwForm").hidden = !$("#vPwForm").hidden;
+  if (e.target.closest("#pwSave")) {
+    const o = $("#pwOld").value, n = $("#pwNew").value, msg = $("#pwMsg2");
+    if (o !== S.vault.pw) { msg.textContent = "目前密碼不對"; return; }
+    if (n.length < 8) { msg.textContent = "新密碼至少 8 個字"; return; }
+    if (n !== $("#pwNew2").value) { msg.textContent = "兩次新密碼不一樣"; return; }
+    S.vault.pw = n; await saveVault();
+    if (store.get("autoVault")) store.set("autoVault", {name: S.vault.name, pw: n});
+    $("#vPwForm").hidden = true; toast("密碼已更改；其他裝置請用新密碼重新匯入備份");
+  }
   if (e.target.closest("#vExport")) {
     const blob = new Blob([JSON.stringify({kind: "台股作戰台持股本", name: S.vault.name, data: vaults()[S.vault.name]})], {type: "application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `持股本-${S.vault.name}.json`; document.body.append(a); a.click(); a.remove();
@@ -1570,7 +1580,12 @@ $("#vImport").addEventListener("change", async e => {
 function renderModeBar() {
   if (!S.holdings || !S.vault) { $("#modeBar").hidden = true; return; }
   $("#modeBar").hidden = false;
-  $("#modeBar").innerHTML = `${icon("wallet")}<div><b>${esc(S.vault.name)} 的持股</b><div class="note">改完自動加密儲存。換手機前按「下載備份」。</div></div><span class="spacer"></span><button class="btn" type="button" id="vExport">下載備份</button><button class="btn danger" type="button" id="vDelete">刪除</button><button class="btn" type="button" id="logoutBtn">登出</button>`;
+  $("#modeBar").innerHTML = `${icon("wallet")}<div><b>${esc(S.vault.name)} 的持股</b><div class="note">改完自動加密儲存。換手機前按「下載備份」。</div></div><span class="spacer"></span><button class="btn" type="button" id="vExport">下載備份</button><button class="btn" type="button" id="vPwBtn">改密碼</button><button class="btn danger" type="button" id="vDelete">刪除</button><button class="btn" type="button" id="logoutBtn">登出</button>
+    <div id="vPwForm" hidden style="flex-basis:100%"><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:10px">
+      <label class="f">目前密碼<input id="pwOld" type="password" autocomplete="current-password"></label>
+      <label class="f">新密碼（至少 8 個字，不要用電話、生日）<input id="pwNew" type="password" autocomplete="new-password"></label>
+      <label class="f">再輸入一次新密碼<input id="pwNew2" type="password" autocomplete="new-password"></label></div>
+      <div class="actions" style="margin-top:8px"><button class="btn primary" type="button" id="pwSave">確定更改</button><span class="note" id="pwMsg2"></span></div></div>`;
 }
 function upsert(h, mode = "set") {
   S.holdings = S.holdings || [];
