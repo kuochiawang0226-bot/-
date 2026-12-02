@@ -49,4 +49,10 @@ jobs:
     environment:
       name: github-pages
     steps:
+      - name: 確認網站程式沒有更新的版本（有的話這次不發布，免得把網站蓋回舊版）
+        id: chk
+        run: |
+          head=$(git ls-remote "https://github.com/${{ github.repository }}" refs/heads/main | cut -f1)
+          if [ "$head" = "${{ github.sha }}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "main 已更新（$head），略過這次發布"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/deploy-pages@v4
+        if: steps.chk.outputs.ok == 'true'
