@@ -276,7 +276,7 @@ def build(now: dt.datetime) -> dict:
             bars[-1] = {**bars[-1], "close": s["close"], "high": s.get("high") or bars[-1]["high"],
                         "low": s.get("low") or bars[-1]["low"], "open": s.get("open") or bars[-1]["open"]}
         elif bars and s.get("close") and s.get("high"):
-            bars.append({"date": basis, "open": s["open"], "high": s["high"], "low": s["low"],
+            bars.append({"date": basis, "open": s.get("open") or s["close"], "high": s["high"], "low": s.get("low") or s["close"],
                          "close": s["close"], "volume": s.get("volume")})
         s["tech"] = analyze(bars)
         s["_bars"] = bars[-130:]

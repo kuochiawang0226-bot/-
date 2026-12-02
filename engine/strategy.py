@@ -165,7 +165,7 @@ def daytrade_environment(closes: list[float], amounts: list[float], breadth: dic
     add("外資期貨 5 日加空 ≥ 1 萬口", -35, oi_chg5 is not None and oi_chg5 <= -10000,
         f"5 日變化 {oi_chg5:+,.0f} 口" if oi_chg5 is not None else "資料暫缺")
     add("前一天量縮（< 20 日均量 0.8 倍）", -15, vr is not None and vr < 0.8, f"量比 {vr:.2f}" if vr else "資料暫缺")
-    add("廣度很差（跌家 ≥ 漲家 2 倍）", -15, up and down / up >= 2, f"漲 {up}／跌 {down}")
+    add("廣度很差（跌家 ≥ 漲家 2 倍）", -15, up and down / up >= 2, f"漲 {int(up)}／跌 {int(down)}")
     add("跌破季線且月線下彎", -10, bool(ma50 and close < ma50 and ma20 < ma20_prev), "大趨勢偏空（回測影響小，只小扣）")
     day_pct = (c[-1] / c[-2] - 1) * 100 if len(c) >= 2 else 0
     add("前一天大漲 ≥ 1.5%（隔天容易追高被套）", -15, day_pct >= 1.5, f"前一天 {day_pct:+.2f}%（回測：勝率 25%、平均 −0.74%）")

@@ -2083,7 +2083,7 @@ function clockFace(hhmm) {
 $("#dtCounts").addEventListener("click", e => { const b = e.target.closest("[data-df]"); if (!b) return; S.dtF = S.dtF === b.dataset.df ? null : b.dataset.df; renderDaytrade(); });
 function renderDaytrade() {
   if (!S.rep) return;
-  const m = liveDaytrade(), v = m.verdict || S.rep.daytrade.verdict;
+  const m = liveDaytrade(), v = S.rep.market.regime.daytrade?.factors ? S.rep.market.regime.daytrade : (m.verdict || S.rep.daytrade.verdict);
   const ph = m.phase, hhmm = (m.updated || "").slice(11, 16);
   $("#dtPhase").innerHTML = `<div class="phase"><div class="clockwrap">${clockFace(hhmm)}<div class="digital"><span class="dday">${esc(mdOf(m.updated))}</span>${esc(hhmm || "--:--")}<small>${m.replay ? "回放時間" : "最後更新"}</small></div></div><div><b>${esc(ph.label)}｜大盤${esc(plain(v.label))}</b><span class="note">${esc(ph.note)}</span></div></div>`;
   const c = m.counts;
