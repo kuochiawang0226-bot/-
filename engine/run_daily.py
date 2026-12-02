@@ -170,6 +170,7 @@ def build(now: dt.datetime) -> dict:
 
     # ── 4. 期貨、海外、新聞
     oi = try_("期交所外資未平倉", lambda: src.taifex_foreign_oi(basis))
+    oi5 = try_("期交所外資未平倉（5 日前）", lambda: src.taifex_foreign_oi(days[-6])) if len(days) >= 6 else None
     night_d = today if now.hour < 15 and today > basis else basis + dt.timedelta(days=1)
     night = try_("台指夜盤", lambda: src.taifex_night(night_d))
     if night is None and night_d != basis:
@@ -289,7 +290,6 @@ def build(now: dt.datetime) -> dict:
         ma200 = sum(cl[-200:]) / 200
     regime = stg.market_regime(idx_closes, basis_pct, mi["breadth"], (oi or {}).get("外資", {}).get("oi_net"),
                                sox.get("down3"), event_day=False, ma200=ma200)
-    stg.apply_premarket(regime, stg.premarket(glob, night, basis))
     scorecard.PRELOADED.update({c: s["_bars"] for c, s in stocks.items() if s.get("_bars")})
     sel, dtrec = scorecard.load()
     n1 = try_("中長期補分", lambda: scorecard.score_selection(sel, today), fallback=0)
@@ -297,6 +297,21 @@ def build(now: dt.datetime) -> dict:
     st_mid = scorecard.stats(sel, "中長期")
     st_cmp = scorecard.stats(sel, "綜合評分")
     st_dt = scorecard.stats(dtrec, "當沖")
+    # 當沖大盤環境：分數制（取代單一條件就停做），再疊上盤前風向
+    from .daytrade_study import realized
+    if now.hour >= 14 and basis == today:      # 收盤後：照「可進」訊號重播今天的當沖候選
+        av = {c: sum(b["volume"] or 0 for b in s["_bars"][-20:]) / 20 for c, s in stocks.items() if s.get("_bars")}
+        try_("當沖訊號回放", lambda: scorecard.score_signals(dtrec, today, av))
+    st_sig = scorecard.signal_stats(dtrec)
+    sig_recent = [r["signal"]["ret"] for r in sorted(dtrec, key=lambda r: r["basis"]) if (r.get("signal") or {}).get("ret") is not None][-10:]
+    recent = sig_recent if len(sig_recent) >= 5 else [x for x in (realized(r) for r in sorted((r for r in dtrec if r.get("scored")), key=lambda r: r["basis"])) if x is not None][-10:]
+    oi_net = (oi or {}).get("外資", {}).get("oi_net")
+    oi_old = (oi5 or {}).get("外資", {}).get("oi_net")
+    regime["daytrade"] = stg.daytrade_environment(idx_closes, [r["amount"] for r in rows], mi["breadth"], oi_net,
+                                                  oi_net - oi_old if oi_net is not None and oi_old is not None else None,
+                                                  sox.get("down3"), regime["panic_next"], recent,
+                                                  "照可進訊號" if len(sig_recent) >= 5 else "開盤價記分")
+    stg.apply_premarket(regime, stg.premarket(glob, night, basis))
     brk = scorecard.breaker(st_mid)
 
     # ── 9. 選股
@@ -395,7 +410,7 @@ def build(now: dt.datetime) -> dict:
                    "disposal": [{"code": k, **v} for k, v in disposal.items() if src.is_common_stock(k)]},
         "global": glob, "news": news[:120], "events": events,
         "breaker": brk, "midterm": mid, "composite": cmp_, "daytrade": dtp, "value": vp,
-        "stats": {"中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt,
+        "stats": {"中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt, "當沖訊號": st_sig,
                   "monthly": scorecard.monthly(sel, "中長期"), "scored_today": {"selection": n1, "daytrade": n2}},
         "quality": quality, "table": table,
     }

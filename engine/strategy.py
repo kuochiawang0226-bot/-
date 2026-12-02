@@ -142,6 +142,44 @@ def apply_gates(stocks: dict, disposal: dict) -> dict:
 
 
 # ═════════════════════════ 中長期 Top5（SKILL 相對吸籌法）═════════════════════════
+def dt_label(score: int) -> tuple[str, str]:
+    return ("green", "🟢 可做") if score >= 70 else ("yellow", "🟡 減量") if score >= 45 else ("red", "🔴 停做")
+
+
+def daytrade_environment(closes: list[float], amounts: list[float], breadth: dict, oi_net: float | None,
+                         oi_chg5: float | None, sox_down3: bool | None, panic_next: bool, recent: list[float],
+                         recent_src: str = "開盤價記分") -> dict:
+    """當沖大盤環境分數（0~100）。依 data/daytrade_study.json 回測調整：
+    有預測力的是「費半連 3 跌」「外資期貨 5 日加空 ≥1 萬口」「量縮」；加權在不在季線／月線上幾乎沒差。
+    外資期貨「淨空口數」本身長期都在 6 萬口以上（含避險部位），改看 5 日變化。"""
+    c = closes
+    close, ma5, ma20, ma50 = c[-1], sum(c[-5:]) / 5, sum(c[-20:]) / 20, (sum(c[-50:]) / 50 if len(c) >= 50 else None)
+    ma20_prev = sum(c[-25:-5]) / 20 if len(c) >= 25 else ma20
+    up, down = breadth.get("up") or 0, breadth.get("down") or 0
+    vr = amounts[-1] / (sum(amounts[-20:]) / 20) if len(amounts) >= 20 and amounts[-1] else None
+    f = []
+
+    def add(k, pts, on, why):
+        f.append({"k": k, "pts": pts if on else 0, "on": bool(on), "why": why})
+    add("費半連 3 日跌", -35, sox_down3, "回測：成立時當沖勝率 8%、每筆平均 −1.1%")
+    add("外資期貨 5 日加空 ≥ 1 萬口", -35, oi_chg5 is not None and oi_chg5 <= -10000,
+        f"5 日變化 {oi_chg5:+,.0f} 口" if oi_chg5 is not None else "資料暫缺")
+    add("前一天量縮（< 20 日均量 0.8 倍）", -15, vr is not None and vr < 0.8, f"量比 {vr:.2f}" if vr else "資料暫缺")
+    add("廣度很差（跌家 ≥ 漲家 2 倍）", -15, up and down / up >= 2, f"漲 {up}／跌 {down}")
+    add("跌破季線且月線下彎", -10, bool(ma50 and close < ma50 and ma20 < ma20_prev), "大趨勢偏空（回測影響小，只小扣）")
+    day_pct = (c[-1] / c[-2] - 1) * 100 if len(c) >= 2 else 0
+    add("前一天大漲 ≥ 1.5%（隔天容易追高被套）", -15, day_pct >= 1.5, f"前一天 {day_pct:+.2f}%（回測：勝率 25%、平均 −0.74%）")
+    add("恐慌日次日（前一天跌 ≥ 3%）", -40, panic_next, "波動極大：只做反彈、部位減半、停損要更緊（回測反彈日勝率 57%，但風險高）")
+    exp = sum(recent) / len(recent) if len(recent) >= 5 else None
+    add("系統當沖近 10 筆虧損（期望值 < −0.5%）", -20, exp is not None and exp < -0.5,
+        f"近 {len(recent)} 筆平均 {exp:+.2f}%（{recent_src}）" if exp is not None else "紀錄不足")
+    score = max(0, 100 + sum(x["pts"] for x in f))
+    key, label = dt_label(score)
+    why = [x["k"] for x in f if x["on"]]
+    return {"key": key, "label": label, "why": why, "score": score, "factors": f,
+            "oi_net": oi_net, "note": "外資期貨淨空口數僅供參考（多為現貨避險），改看 5 日變化"}
+
+
 def premarket(glob: dict, night: dict | None, basis) -> dict | None:
     """盤前風向：前一天台股收盤之後才發生的事（台指夜盤、美股、費半、台積電 ADR、VIX）。
     只有資料比台股收盤新（早上 08:00 那次）才算；回傳 level：red 偏空／amber 小心／green 偏多／calm 平穩。"""
@@ -184,15 +222,20 @@ def premarket(glob: dict, night: dict | None, basis) -> dict | None:
 def apply_premarket(regime: dict, pre: dict | None) -> None:
     """盤前偏空：當沖降一級、中長期今天先等開盤確認（寫進 regime，選股與網站都會跟著用）。"""
     regime["premarket"] = pre
-    if not pre or pre["level"] != "red":
+    if not pre or pre["level"] not in ("red", "amber"):
         return
-    dt_ = regime["daytrade"]
-    why = "盤前偏空：" + "、".join(f"{i['k']} {i['v']}" for i in pre["items"] if i["sev"] == "red")
-    if dt_.get("key") == "green":
-        regime["daytrade"] = {**dt_, "key": "yellow", "label": "🟡 減量", "why": list(dt_.get("why") or []) + [why]}
-    elif dt_.get("key") == "yellow":
-        regime["daytrade"] = {**dt_, "key": "red", "label": "🔴 停做", "why": list(dt_.get("why") or []) + [why]}
-    regime.setdefault("notes", []).append(why + "，今天新單等開盤 30 分鐘確認方向")
+    dt_ = dict(regime["daytrade"])
+    pts = -30 if pre["level"] == "red" else -10
+    why = ("盤前偏空：" if pre["level"] == "red" else "盤前小心：") + "、".join(f"{i['k']} {i['v']}" for i in pre["items"] if i["sev"] in ("red", "amber"))
+    dt_["factors"] = list(dt_.get("factors") or []) + [{"k": why, "pts": pts, "on": True, "why": "台股收盤後的夜盤、美股變化"}]
+    if "score" in dt_:
+        dt_["score"] = max(0, dt_["score"] + pts)
+        if dt_["key"] != "red" or dt_["score"] < 45:
+            dt_["key"], dt_["label"] = dt_label(dt_["score"])
+    dt_["why"] = list(dt_.get("why") or []) + [why]
+    regime["daytrade"] = dt_
+    if pre["level"] == "red":
+        regime.setdefault("notes", []).append(why + "，今天新單等開盤 30 分鐘確認方向")
 
 
 def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) -> list[dict]:

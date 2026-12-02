@@ -245,3 +245,71 @@ def append(recs: list[dict], basis: dt.date, entry_date: dt.date, typ: str, pick
         recs.append(rec)
         n += 1
     return n
+
+
+# ───────── 當沖「照訊號」記分：收盤後用 1 分 K 重播盤中判斷，第一次出現「可進」才進場 ─────────
+SIG_COST = 0.2
+
+
+def replay_signal(code: str, market: str, prev_close: float | None, avg_vol: float | None, day: dt.date) -> dict | None:
+    from . import intraday
+    allb, prev = intraday._yahoo_minutes(code, market, "5d")
+    bars = [b for b in allb if b["t"].date() == day]
+    if len(bars) < 30:
+        return None
+    before = [b for b in allb if b["t"].date() < day]
+    pc = prev_close or (before[-1]["c"] if before else prev)
+    for i in range(15, len(bars)):
+        now = bars[i]["t"]
+        if now.time() >= dt.time(13, 0):
+            break
+        ev = intraday.evaluate({"code": code, "name": ""}, bars[:i + 1], pc, avg_vol, now, {})
+        if ev.get("status") != "go":
+            continue
+        entry, stop, tp = bars[i]["c"], ev["levels"]["stop"], ev["levels"]["tp1"]
+        res = {"time": now.strftime("%H:%M"), "entry": round(entry, 2), "stop": stop, "tp": tp}
+        for b in bars[i + 1:]:
+            if b["t"].time() > dt.time(13, 25):
+                break
+            if b["l"] <= stop:
+                return {**res, "exit": stop, "how": "停損", "ret": round((stop / entry - 1) * 100 - SIG_COST, 2)}
+            if b["h"] >= tp:
+                return {**res, "exit": tp, "how": "停利", "ret": round((tp / entry - 1) * 100 - SIG_COST, 2)}
+        last = [b for b in bars if b["t"].time() <= dt.time(13, 25)][-1]
+        return {**res, "exit": round(last["c"], 2), "how": "收盤前出場", "ret": round((last["c"] / entry - 1) * 100 - SIG_COST, 2)}
+    return {"none": True}
+
+
+def score_signals(dtrec: list[dict], today: dt.date, avg_vols: dict) -> int:
+    n = 0
+    for r in dtrec:
+        if r.get("basis") != today.isoformat() or "signal" in r:
+            continue
+        try:
+            sig = replay_signal(r["code"], r.get("market", "上市"), r.get("prev_close"), avg_vols.get(r["code"]), today)
+        except FetchError:
+            continue
+        if sig is not None:
+            r["signal"] = sig
+            n += 1
+    return n
+
+
+def signal_stats(dtrec: list[dict]) -> dict:
+    rs = [r for r in dtrec if (r.get("signal") or {}).get("ret") is not None]
+    xs = [r["signal"]["ret"] for r in rs]
+    days = sorted({r["basis"] for r in dtrec if "signal" in r})
+    if not xs:
+        return {"n": 0, "days": len(days), "no_signal": sum(1 for r in dtrec if (r.get("signal") or {}).get("none"))}
+    w, l = [x for x in xs if x > 0], [x for x in xs if x <= 0]
+    streak = 0
+    for x in reversed(xs):
+        if x > 0:
+            break
+        streak += 1
+    return {"n": len(xs), "days": len(days), "no_signal": sum(1 for r in dtrec if (r.get("signal") or {}).get("none")),
+            "win_rate": round(len(w) / len(xs) * 100, 1), "expectancy": round(sum(xs) / len(xs), 2),
+            "payoff": round((sum(w) / len(w)) / abs(sum(l) / len(l)), 2) if w and l else None, "loss_streak": streak,
+            "series": [{"basis": r["basis"], "code": r["code"], "name": r.get("name", ""), "ret": r["signal"]["ret"],
+                        "outcome": "win" if r["signal"]["ret"] > 0 else "loss", "how": r["signal"]["how"],
+                        "time": r["signal"]["time"]} for r in rs][-20:]}

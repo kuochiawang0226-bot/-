@@ -44,11 +44,13 @@ jobs:
         run: python -m engine.run_live || true
       - name: 出場規則回測
         run: timeout 900 python -m engine.exit_study || true
+      - name: 當沖大盤條件回測（傍晚那次）
+        run: if [ "$(date +%H)" -ge 15 ]; then timeout 900 python -m engine.daytrade_study || true; fi
       - name: 存回 main（小檔案）
         run: |
           git config user.name "stock-bot"
           git config user.email "stock-bot@users.noreply.github.com"
-          for f in site/data/report.json site/data/stocks.json site/data/live.json site/data/exit_study.json data/exit_study.json data/scorecard data/daily data/tdcc; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in site/data/report.json site/data/stocks.json site/data/live.json site/data/exit_study.json data/exit_study.json site/data/daytrade_study.json data/daytrade_study.json data/scorecard data/daily data/tdcc; do if [ -e "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || git commit -m "每日資料 $(date +%F_%H%M)"
           git pull --rebase -X ours || true
           git push

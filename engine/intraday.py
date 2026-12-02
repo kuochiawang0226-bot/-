@@ -30,10 +30,10 @@ def phase(now: dt.datetime) -> dict:
     return {"key": "after", "label": "盤後", "note": "今日已收盤；下方為今日盤中最後狀態，明早更新候選"}
 
 
-def _yahoo_minutes(code: str, market: str) -> list[dict]:
+def _yahoo_minutes(code: str, market: str, rng: str = "1d") -> list[dict]:
     """含時間戳的 1 分 K（yahoo_chart 只回日期，這裡另取時間）。"""
     sym = f"{code}.TWO" if market in ("上櫃", "興櫃") else f"{code}.TW"
-    j = src.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1d&interval=1m", cache=False)
+    j = src.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1m", cache=False)
     r = (j.get("chart") or {}).get("result") or []
     if not r:
         raise FetchError(f"{sym} 無盤中資料")

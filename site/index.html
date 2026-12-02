@@ -186,6 +186,16 @@ canvas{touch-action:pan-y}
 .dtcap{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:.74rem;color:var(--muted);margin-bottom:4px}
 .dtcap b{color:var(--ink);font-size:.8rem}
 .dtcap .r{margin-left:auto;font-family:var(--f-num)}
+.envhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.envhead b{font-size:1.25rem;font-family:var(--f-num)}
+.envhead b small{font-size:.7rem;color:var(--muted);font-weight:500}
+.envfx summary{cursor:pointer;font-size:.8rem;color:var(--accent)}
+.envfx ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.envfx li{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;opacity:.65}
+.envfx li.on{opacity:1}
+.envfx li small{display:block;color:var(--muted);font-size:.74rem}
+.envfx .pts{min-width:34px;text-align:center;font-family:var(--f-num);font-weight:700;border-radius:8px;padding:1px 4px;background:var(--surface-2)}
+.envfx li.on .pts{color:var(--up);background:var(--up-soft)}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -785,6 +795,12 @@ canvas{max-width:100%}
     <div class="grid g2">
       <div class="card"><header><h2>中長期每月成績</h2><span class="spacer"></span><span class="sub">5 日內先碰 +5% / −7%</span></header><div class="chartbox sm"><canvas id="btChart" aria-label="每月勝率"></canvas></div></div>
       <div class="card"><header><h2>近 20 筆中長期紀錄</h2></header><div class="list" id="btSeries"></div></div>
+    </div>
+    <div class="card" id="dtStudyCard" hidden>
+      <header><svg class="i"><use href="#i-pulse"/></svg><h2>當沖大盤條件回測</h2><span class="spacer"></span><span class="sub" id="dtStudySub"></span></header>
+      <p class="note" style="margin-top:0">每一筆過去的當沖，用「前一天收盤後」就知道的條件分組，看條件成立時當沖成績有沒有比較差。差很多的條件才拿來扣分。</p>
+      <div class="tablewrap"><table id="dtStudyT"><thead><tr><th class="l">條件</th><th>成立（筆）</th><th>成立時勝率</th><th>成立時平均</th><th>不成立時平均</th></tr></thead><tbody></tbody></table></div>
+      <p class="note" style="margin-bottom:0">樣本只有幾十個交易日，結論會隨每天新紀錄重算。平均＝每筆扣成本後的報酬 %。</p>
     </div>
     <div class="card" id="studyCard" hidden>
       <header><svg class="i"><use href="#i-trophy"/></svg><h2>出場規則大比拚</h2><span class="spacer"></span><span class="sub" id="studySub"></span></header>
@@ -2073,10 +2089,13 @@ function renderDaytrade() {
   const c = m.counts;
   $("#dtCounts").innerHTML = [["go", c.go, "可進", "var(--down)"], ["watch", c.watch, "觀察", "var(--warn)"], ["no", c.no, "不適合", "var(--up)"]].map(([k, n, l, col]) => `<button type="button" data-df="${k}" aria-pressed="${S.dtF === k}" style="color:${col}"><b>${n}</b><span>${l}</span></button>`).join("");
 
-  const red = v.key === "red";
-  $("#dtBanner").hidden = !(red || v.key === "yellow");
-  $("#dtBanner").className = "callout " + (red ? "red" : "amber");
-  $("#dtBanner").innerHTML = red ? `<b>今日大盤停做</b>（${esc((v.why || []).join("、"))}）：下方判斷只供觀察與練習，不建議實際進場。` : `<b>今日大盤減量</b>：只做最乾淨的一檔、部位減半。`;
+  const red = v.key === "red", fx = v.factors || [];
+  $("#dtBanner").hidden = false;
+  $("#dtBanner").className = "callout " + (red ? "red" : v.key === "yellow" ? "amber" : "green");
+  const head = red ? "今日大盤停做：下方判斷只供觀察與練習，不建議實際進場。" : v.key === "yellow" ? "今日大盤減量：只做最乾淨的一檔、部位減半。" : "今日大盤可做：照訊號進出，嚴守停損。";
+  $("#dtBanner").innerHTML = `<div class="envhead"><b>當沖環境 ${v.score ?? "—"}<small>／100</small></b><span>${esc(plain(v.label))}</span>${stampHTML("close")}</div><div style="margin:4px 0 6px">${head}</div>` +
+    (fx.length ? `<details class="envfx"${red ? " open" : ""}><summary>怎麼算的？（70 分以上可做、45～69 減量、45 以下停做）</summary><ul>${fx.map(f => `<li class="${f.on ? "on" : ""}"><span class="pts">${f.on ? f.pts : "✓"}</span><span><b>${esc(f.k)}</b><small>${esc(f.why || "")}</small></span></li>`).join("")}</ul><p class="note" style="margin:6px 0 0">依過去當沖紀錄回測調整；外資期貨淨空口數多為現貨避險，改看 5 日變化。詳見「勝率回測」。</p></details>`
+      : (v.why || []).length ? `<div class="note">${esc(v.why.join("、"))}</div>` : "");
   const shown = m.items.filter(i => !S.dtF || i.status === S.dtF);
   $("#dtNote").textContent = S.dtF ? `只顯示「${{go: "可進", watch: "觀察", no: "不適合"}[S.dtF]}」${shown.length} 檔，再點一次取消篩選。` : `觀察 ${m.items.length} 檔（主要候選＋觀察名單）。點上面的數字可以篩選，點卡片看 K 線。`;
   $("#dtCards").innerHTML = shown.map(i => dtCard(i)).join("") || `<div class="card empty">${S.dtF ? "目前沒有這個狀態的標的。" : "今日沒有當沖候選。"}</div>`;
@@ -2107,12 +2126,19 @@ function renderBacktest() {
     <div class="minirow"><div class="mini"><span>勝率</span><b>${s.win_rate}%</b></div><div class="mini"><span>期望值</span><b class="${cls(s.expectancy)}">${pct(s.expectancy)}</b></div><div class="mini"><span>賺賠比</span><b>${s.payoff ?? "—"}</b></div><div class="mini"><span>連續虧損</span><b>${s.loss_streak}</b></div></div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px">${(s.series || []).map(x => `<span class="click" data-code="${esc(x.code)}" title="${esc(x.basis + " " + x.code + " " + x.name + " " + x.outcome + " " + x.ret + "%")}" style="width:16px;height:16px;border-radius:4px;background:${["win", "小勝"].includes(x.outcome) ? "var(--up)" : "var(--down)"};opacity:${x.outcome === "win" || x.outcome === "loss" ? 1 : .45}"></span>`).join("")}</div>
     <p class="note" style="margin-bottom:0">${note}</p>` : `<div class="empty">尚無已完成記分的紀錄。${note}</div>`}</div>`;
-  $("#btCards").innerHTML = card("中長期（相對吸籌）", st["中長期"], "紅＝獲利、綠＝虧損；深色為碰到 +5% / −7%。點方塊看個股。") + card("綜合評分（新方法）", st["綜合評分"], "從今天開始記錄，約 5 個交易日後出現第一批成績。") + card("當沖", st["當沖"], "當日真實記分：進場＝開盤價，+3% 停利、−2% 停損。");
+  $("#btCards").innerHTML = card("中長期（相對吸籌）", st["中長期"], "紅＝獲利、綠＝虧損；深色為碰到 +5% / −7%。點方塊看個股。") + card("綜合評分（新方法）", st["綜合評分"], "從今天開始記錄，約 5 個交易日後出現第一批成績。") + card("當沖（照可進訊號）", st["當沖訊號"] || {n: 0}, "收盤後用 1 分 K 重播：第一次出現「可進」才進場，碰停損／停利出場，否則 13:25 平倉；已扣 0.2% 成本。沒出現可進＝不交易。") + card("當沖（開盤價記分，舊）", st["當沖"], "舊算法：候選一律開盤價進場，+3% 停利、−2% 停損。只當對照。");
   $("#btSeries").innerHTML = (st["中長期"].series || []).slice().reverse().map(x => `<div class="row click" data-code="${esc(x.code)}"><span class="muted num">${esc(x.basis.slice(5))}</span><span class="mono muted">${esc(x.code)}</span><span>${esc(x.name)}</span><span class="r">${chip(x.outcome, ["win", "小勝"].includes(x.outcome) ? "red" : "green")} <span class="${cls(x.ret)}">${pct(x.ret, 1)}</span></span></div>`).join("");
   drawBt();
   renderStudy();
 }
+async function renderDtStudy() {
+  if (S.dtStudy === undefined) { try { S.dtStudy = await getJSON("data/daytrade_study.json"); } catch { S.dtStudy = null; } }
+  const d = S.dtStudy; $("#dtStudyCard").hidden = !d; if (!d) return;
+  $("#dtStudySub").innerHTML = `${esc(d.period[0].slice(5))} ～ ${esc(d.period[1].slice(5))}｜${d.n} 筆 ${stampHTML("text", "回測於 " + mdOf(d.generated))}`;
+  $("#dtStudyT tbody").innerHTML = d.conditions.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="num">${c.on.n}</td><td class="num">${c.on.n ? c.on.win_rate + "%" : "—"}</td><td class="num ${cls(c.on.avg)}">${c.on.n ? pct(c.on.avg) : "—"}</td><td class="num ${cls(c.off.avg)}">${c.off.n ? pct(c.off.avg) : "—"}</td></tr>`).join("");
+}
 async function renderStudy() {
+  renderDtStudy();
   if (S.study === undefined) { try { S.study = await getJSON("data/exit_study.json"); } catch { S.study = null; } }
   const d = S.study; $("#studyCard").hidden = !d; if (!d) return;
   const rules = d.rules, best = rules.find(r => r.id === d.best), base = rules.find(r => r.id === "H");
