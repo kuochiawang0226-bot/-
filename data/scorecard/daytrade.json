@@ -1906,10 +1906,20 @@
   "code": "3006",
   "name": "晶豪科",
   "market": "上市",
-  "entry": 209.0,
-  "scored": false,
+  "entry": 214.5,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 218.0,
+  "dayLow": 203.0,
+  "dayClose": 204.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.049,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-02",
@@ -1918,10 +1928,20 @@
   "code": "3701",
   "name": "大眾控",
   "market": "上市",
-  "entry": 62.2,
-  "scored": false,
+  "entry": 64.0,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 66.4,
+  "dayLow": 60.0,
+  "dayClose": 60.8,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": -0.05,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-02",
@@ -1930,10 +1950,20 @@
   "code": "6182",
   "name": "合晶",
   "market": "上櫃",
-  "entry": 72.3,
-  "scored": false,
+  "entry": 74.4,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 75.7,
+  "dayLow": 69.0,
+  "dayClose": 70.7,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0497,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-02",
@@ -1942,9 +1972,43 @@
   "code": "2317",
   "name": "鴻海",
   "market": "上市",
-  "entry": 226.5,
+  "entry": 230.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 235.0,
+  "dayLow": 223.0,
+  "dayClose": 224.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0261,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-03",
+  "entry_date": "2026-12-02",
+  "type": "當沖",
+  "code": "1815",
+  "name": "富喬",
+  "market": "上櫃",
+  "entry": 120.5,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-03",
+  "entry_date": "2026-12-02",
+  "type": "當沖",
+  "code": "8021",
+  "name": "尖點",
+  "market": "上市",
+  "entry": 295.0,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
