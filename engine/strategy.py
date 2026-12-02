@@ -243,6 +243,8 @@ def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) 
     for s in stocks.values():
         if s["gates"] or not s.get("insti") or not s.get("volume") or not is_stock(s["code"]):
             continue
+        if ((s.get("fin") or {}).get("eps") or 0) < 0:      # 今年累計虧損的不做中長期
+            continue
         if (s.get("amount") or 0) < 3e8 or s["insti"] < 300 * LOT:
             continue
         ins = s.get("insti_hist") or []
@@ -363,6 +365,10 @@ def value_picks(stocks: dict, n: int = 5) -> list[dict]:
             continue
         if (s.get("insti") or 0) <= 0 or (s.get("amount") or 0) < 5e8:
             continue
+        # 避開價值陷阱：今年要賺錢、營收不能大衰退（便宜常常有便宜的理由）
+        fi = s.get("fin") or {}
+        if (fi.get("eps") is not None and fi["eps"] <= 0) or (s.get("rev_yoy") is not None and s["rev_yoy"] <= -20):
+            continue
         # 綜合：殖利率高、本益比低、淨值比低
         rank = y / 3 + 12 / pe + 1.5 / max(pb, 0.3)
         pool.append((rank, s))
@@ -375,14 +381,16 @@ def value_picks(stocks: dict, n: int = 5) -> list[dict]:
 
 # ═════════════════════════ 多因子綜合評分（新增）═════════════════════════
 def composite_scores(stocks: dict) -> None:
-    """0~100 分：趨勢 30＋相對強弱 20＋籌碼 25＋基本面 15＋風險 10。結果寫回 s['score']、s['score_parts']。
+    """0~100 分：趨勢 20＋相對強弱 10＋近高點 10＋穩健（低波動、不追高）20＋籌碼 25＋基本面 15。
 
-    依據：Weinstein/Minervini 趨勢樣板、O'Neil 相對強度 RS、法人持續買超、月營收成長、波動與乖離控管。
+    依 data/factor_study.json（全市場因子回測）調整：低波動、接近 52 週高點、不乖離過大最穩定有效；
+    純追漲（60 日報酬、帶量突破）近期失靈，權重下調；趨勢樣板保留但降到 20。
     """
     elig = [s for s in stocks.values() if (s.get("tech") or {}).get("ok") and is_stock(s["code"])]
     if not elig:
         return
     r60 = sorted(s["tech"]["ret60"] for s in elig if s["tech"].get("ret60") is not None)
+    atrs = sorted(s["tech"]["atr_pct"] for s in elig if s["tech"].get("atr_pct") is not None)
     acc = sorted(s["insti"] / s["volume"] for s in elig if s.get("insti") is not None and s.get("volume"))
 
     def prank(xs, v):
@@ -401,15 +409,15 @@ def composite_scores(stocks: dict) -> None:
         t = s["tech"]
         c = s["close"]
         trend = 0
-        trend += 6 if t["ma20"] and c > t["ma20"] else 0
-        trend += 6 if t["ma60"] and c > t["ma60"] else 0
-        trend += 6 if t["ma20"] and t["ma60"] and t["ma20"] > t["ma60"] else 0
-        trend += 6 if t.get("ma60_up") else 0
-        trend += 6 if t["ma200"] and c > t["ma200"] else (3 if t["ma200"] is None and t["ma120"] and c > t["ma120"] else 0)
+        trend += 4 if t["ma20"] and c > t["ma20"] else 0
+        trend += 4 if t["ma60"] and c > t["ma60"] else 0
+        trend += 4 if t["ma20"] and t["ma60"] and t["ma20"] > t["ma60"] else 0
+        trend += 4 if t.get("ma60_up") else 0
+        trend += 4 if t.get("ma120") and c > t["ma120"] else 0
         rs_p = prank(r60, t.get("ret60"))
-        rs = 20 * rs_p
-        if t.get("rsi") and t["rsi"] > 80:
-            rs -= 5
+        rs = 10 * rs_p
+        nh_r = c / t["hi52"] if t.get("hi52") else 0
+        near = 10 if nh_r >= 0.95 else 6 if nh_r >= 0.85 else 3 if nh_r >= 0.75 else 0
         ins = s.get("insti_hist") or []
         a_p = prank(acc, s["insti"] / s["volume"]) if s.get("insti") is not None and s.get("volume") else 0.5
         chips = 10 * a_p
@@ -428,16 +436,19 @@ def composite_scores(stocks: dict) -> None:
         fi = s.get("fin") or {}
         fund += 3 if (fi.get("eps") or 0) > 0 else 0
         fund += 2 if (fi.get("om") or 0) >= 10 else (1 if (fi.get("om") or 0) > 0 else 0)
-        risk = 0
+        if fi.get("eps") is not None and fi["eps"] < 0:
+            fund -= 3                                  # 今年累計虧損：扣分（避免買到地雷）
         ap = t.get("atr_pct")
-        risk += 5 if ap is not None and ap < 0.03 else (3 if ap is not None and ap < 0.05 else 0)
+        risk = 12 * (1 - prank(atrs, ap)) if ap is not None else 6      # 波動越低分數越高（低波動異象）
         b20 = t.get("bias20")
-        risk += 5 if b20 is not None and -0.03 <= b20 <= 0.10 else (2 if b20 is not None and b20 <= 0.15 else 0)
-        total = max(0, min(100, trend + rs + chips + fund + risk - (15 if s["gates"] else 0)))
+        risk += 8 if b20 is not None and -0.05 <= b20 <= 0.10 else (3 if b20 is not None and b20 <= 0.15 else (-8 if b20 is not None else 0))
+        if t.get("rsi") and t["rsi"] > 80:
+            risk -= 4
+        total = max(0, min(100, trend + rs + near + chips + fund + risk - (15 if s["gates"] else 0)))
         s["score"] = round(total)
         s["rs"] = round(rs_p * 99)
-        s["score_parts"] = {"趨勢": round(trend), "相對強弱": round(rs), "籌碼": round(chips),
-                            "基本面": round(fund), "風險": round(risk)}
+        s["score_parts"] = {"趨勢": round(trend), "相對強弱": round(rs), "近高點": round(near), "穩健": round(max(0, risk)),
+                            "籌碼": round(chips), "基本面": round(max(0, fund))}
 
 
 def composite_picks(stocks: dict, regime: dict, breaker_on: bool, n: int = 8) -> list[dict]:
