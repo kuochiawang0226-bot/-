@@ -184,6 +184,16 @@ canvas{touch-action:pan-y}
 .expert ul{margin:4px 0 0;padding-left:1.1em;display:grid;gap:3px;font-size:.86rem}
 .expert .evact{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.88rem;line-height:1.6}
 .expert.t-green{border-left:4px solid var(--down)}.expert.t-red{border-left:4px solid var(--up)}.expert.t-amber{border-left:4px solid var(--warn)}
+body.simmode{--bg-tint:color-mix(in srgb,var(--violet) 8%,transparent)}
+body.simmode main.wrap{background:repeating-linear-gradient(135deg,transparent 0 22px,color-mix(in srgb,var(--violet) 5%,transparent) 22px 44px)}
+.simbanner{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:5;background:var(--violet);color:#fff;font-weight:700;font-size:.82rem;padding:8px 14px;border-radius:12px;margin-bottom:12px;box-shadow:0 4px 14px color-mix(in srgb,var(--violet) 30%,transparent)}
+.simrail{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);text-decoration:none;padding:6px 10px;border:1px dashed var(--line-2);border-radius:10px;margin-bottom:8px}
+.simform{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.simrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.simrow:last-child{border-bottom:0}
+.simrow .sub2{font-size:.76rem;color:var(--muted)}
+.viol{color:var(--up);font-size:.76rem}
+.okr{color:var(--down);font-size:.76rem}
 .scorebadge{display:inline-flex;align-items:center;vertical-align:middle;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:6px;font-family:var(--f-num);letter-spacing:0;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
 .scorebadge.hi{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 .scorebadge.mid{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
@@ -588,6 +598,7 @@ canvas{max-width:100%}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 6 21h12a1.6 1.6 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></symbol>
@@ -608,7 +619,7 @@ canvas{max-width:100%}
     <a href="#setup" data-more><svg class="i"><use href="#i-gear"/></svg><span>設定</span></a>
     <button class="morebtn" id="moreBtnNav" type="button" aria-expanded="false" aria-controls="moreMenu"><svg class="i"><use href="#i-more"/></svg><span>更多</span></button>
   </nav>
-  <div class="railfoot"><button class="themebtn" type="button" data-theme-toggle><svg class="i"><use href="#i-moon"/></svg><span>深色／淺色</span></button><span id="ver2"></span></div>
+  <div class="railfoot"><a href="#sim" class="simrail"><svg class="i"><use href="#i-flask"/></svg>模擬交易</a><button class="themebtn" type="button" data-theme-toggle><svg class="i"><use href="#i-moon"/></svg><span>深色／淺色</span></button><span id="ver2"></span></div>
 </aside>
 <div class="col">
   <header class="topbar">
@@ -824,6 +835,44 @@ canvas{max-width:100%}
     </div>
   </section>
 
+  <section class="view" id="v-sim" hidden>
+    <div class="simbanner">🧪 模擬模式：不會真的下單。成交依富果即時成交價比對（每 30 秒，逐分鐘檢查最高／最低價）。</div>
+    <div id="simNeedKey" class="callout amber" hidden>模擬交易需要富果即時報價金鑰：到「設定 → 即時報價」填入後就能用。</div>
+    <div class="card" id="simAcct"></div>
+    <div class="grid g2">
+      <div class="card">
+        <header><svg class="i"><use href="#i-edit"/></svg><h2>模擬下單</h2></header>
+        <div class="form simform">
+          <label class="f">代號或名稱<input id="sCode" list="sCodes" placeholder="例：2330"></label><datalist id="sCodes"></datalist>
+          <label class="f">買／賣<select id="sSide"><option value="buy">買進</option><option value="sell">賣出</option></select></label>
+          <label class="f">交易類型<select id="sType"><option value="當沖">當沖（13:25 前要出場）</option><option value="現股">現股（可留倉）</option></select></label>
+          <label class="f">價格<select id="sKind"><option value="limit">限價</option><option value="market">市價</option></select></label>
+          <label class="f">限價<input id="sPrice" inputmode="decimal" placeholder="自動帶現價"></label>
+          <label class="f">數量<span style="display:flex;gap:6px"><input id="sQty" inputmode="decimal" placeholder="1" style="flex:1"><select id="sUnit" style="width:auto"><option value="lot">張</option><option value="share">股</option><option value="amt">元</option></select></span></label>
+          <label class="f">停損價（建議填）<input id="sStop" inputmode="decimal" placeholder="例：買價 −2.5%"></label>
+        </div>
+        <p class="note" id="sHint" style="margin:8px 0 0"></p>
+        <div class="actions" style="margin-top:10px"><button class="btn primary" type="button" id="sSubmit">送出模擬單</button><span class="note" id="sMsg"></span></div>
+      </div>
+      <div class="card">
+        <header><svg class="i"><use href="#i-check"/></svg><h2>紀律成績單</h2><span class="spacer"></span><div class="seg sm" id="sRange"><button type="button" data-k="today" aria-pressed="true">今天</button><button type="button" data-k="all" aria-pressed="false">全部</button></div></header>
+        <div id="simReport"></div>
+      </div>
+    </div>
+    <div class="card"><header><h2>委託中</h2><span class="sub" id="simOrdSub"></span></header><div class="list" id="simOrders"></div></div>
+    <div class="card"><header><h2>模擬持倉</h2></header><div class="list" id="simPos"></div></div>
+    <div class="card" data-start-collapsed><header><h2>成交紀錄</h2></header><div class="tablewrap"><table id="simFills"></table></div></div>
+    <div class="card" data-start-collapsed>
+      <header><svg class="i"><use href="#i-gear"/></svg><h2>模擬設定</h2></header>
+      <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+        <label class="f">模擬本金（元）<input id="sCap" inputmode="numeric"></label>
+        <label class="f">手續費折扣（1＝牌價，0.28＝2.8 折）<input id="sDisc" inputmode="decimal"></label>
+      </div>
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="sCons" style="width:auto"> 保守成交：限價買單要成交價「低於」買價才算買到（較接近真實排隊）</label>
+      <div class="actions" style="margin-top:10px"><button class="btn primary" type="button" id="sSaveCfg">儲存設定</button><button class="btn danger" type="button" id="sReset">清空重來</button></div>
+    </div>
+  </section>
+
   <section class="view" id="v-setup" hidden>
     <div class="grid g2">
       <div class="card">
@@ -868,6 +917,7 @@ canvas{max-width:100%}
     <a href="#news"><svg class="i"><use href="#i-news"/></svg><span>財經新聞</span></a>
     <a href="#backtest"><svg class="i"><use href="#i-trophy"/></svg><span>勝率回測</span></a>
     <a href="#setup"><svg class="i"><use href="#i-gear"/></svg><span>設定</span></a>
+    <a href="#sim" class="simlink"><svg class="i"><use href="#i-flask"/></svg><span>模擬交易</span></a>
   </div>
 </div>
 <button class="totop" id="toTop" type="button" aria-label="回到最上面" hidden><svg class="i"><use href="#i-up"/></svg></button>
@@ -1129,15 +1179,17 @@ async function encryptObj(obj, pw) {
   return {v: 1, iter: 250000, salt: b64.enc(salt), iv: b64.enc(iv), ct: b64.enc(ct)};
 }
 
-const VIEWS = ["overview", "picks", "daytrade", "portfolio", "screener", "news", "backtest", "setup"];
+const VIEWS = ["overview", "picks", "daytrade", "portfolio", "screener", "news", "backtest", "setup", "sim"];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
   VIEWS.forEach(k => { $("#v-" + k).hidden = k !== v; });
   $$("#tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   $$("#moreMenu a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
-  $("#moreBtnNav").classList.toggle("on", ["screener", "news", "backtest", "setup"].includes(v));
+  $("#moreBtnNav").classList.toggle("on", ["screener", "news", "backtest", "setup", "sim"].includes(v));
+  document.body.classList.toggle("simmode", v === "sim");
   closeMore();
-  $("#viewTitle").textContent = {overview: "總覽", picks: "選股建議", daytrade: "當沖即時", portfolio: "我的持股", screener: "查個股", news: "財經新聞", backtest: "勝率回測", setup: "設定"}[v];
+  $("#viewTitle").textContent = {overview: "總覽", picks: "選股建議", daytrade: "當沖即時", portfolio: "我的持股", screener: "查個股", news: "財經新聞", backtest: "勝率回測", setup: "設定", sim: "模擬交易"}[v];
+  if (v === "sim") renderSim();
   if (v === "screener") renderScreener();
   if (S.rep) setTimeout(redrawCharts, 0);
 }
@@ -2447,6 +2499,186 @@ window.addEventListener("hashchange", renderNudge);
 setInterval(renderNudge, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { rtCycle(); pollLive(); checkReport(false); } });
 
+
+/* ═══ 模擬交易：只存在這台裝置，依富果即時成交比對；記錄每筆下單當下的系統判斷，產生紀律成績單 ═══ */
+const SIM_KEY = () => "sim." + (S.vault?.name || "guest");
+const simDefault = () => ({capital: 500000, cash: 500000, disc: 1, cons: false, orders: [], pos: {}, fills: [], trades: [], events: []});
+let SIM = null;
+function simLoad() { SIM = store.get(SIM_KEY(), null) || simDefault(); return SIM; }
+function simSave() { store.set(SIM_KEY(), SIM); }
+const simFee = (amt) => Math.max(20, Math.round(amt * 0.001425 * (SIM.disc || 1)));
+const simTax = (code, amt, type) => Math.round(amt * (/^00/.test(code) ? 0.001 : type === "當沖" ? 0.0015 : 0.003));
+function simCtx(code, side) {                 // 下單當下系統怎麼看（之後拿來檢討紀律）
+  const it = (S.live?.daytrade?.items || []).find(i => i.code === code);
+  const env = S.rep?.market?.regime?.daytrade, q = RT.quotes[code] || S.live?.quotes?.[code];
+  return {status: it?.status || null, label: it?.label || null, dist_vwap: it?.dist_vwap ?? null, env: env?.score ?? null, envKey: env?.key || null,
+    price: q?.price ?? S.byCode[code]?.p ?? null, single_max: S.rep?.market?.regime?.level?.single_max ?? 20, side};
+}
+function simViolations(o) {                   // 進場紀律檢查
+  const v = [], c = o.ctx || {};
+  if (o.side !== "buy") return v;
+  if (!o.stop) v.push("沒設停損");
+  if (o.type === "當沖") {
+    if (c.status === "no") v.push("系統判斷「不適合」還進場");
+    else if (c.status === "watch") v.push("系統只說「觀察」就進場");
+    else if (!c.status) v.push("不在當沖候選名單");
+    if (c.envKey === "red") v.push("大盤當沖環境「停做」");
+    if (c.dist_vwap != null && c.dist_vwap > 1.5) v.push(`追高（離 VWAP +${c.dist_vwap}%）`);
+  }
+  const amt = o.shares * (o.price || c.price || 0);
+  const cap = o.type === "當沖" ? 50 : (c.single_max || 20);   // 現股照大盤級距的單檔上限；當沖單筆不超過本金一半
+  if (SIM.capital && amt / SIM.capital * 100 > cap + 0.5) v.push(`部位 ${(amt / SIM.capital * 100).toFixed(0)}% 超過${o.type === "當沖" ? "當沖" : "單檔"}上限 ${cap}%`);
+  return v;
+}
+function simSharesFrom(qty, unit, price) {
+  const q = parseFloat(qty); if (!(q > 0)) return 0;
+  return unit === "lot" ? Math.round(q * 1000) : unit === "share" ? Math.round(q) : Math.floor(q / (price || 1));
+}
+function simFill(o, price, t, why) {
+  const amt = Math.round(price * o.shares), fee = simFee(amt);
+  if (o.side === "buy") {
+    const cost = amt + fee;
+    if (cost > SIM.cash) { o.status = "rejected"; o.note = "模擬現金不足"; return; }
+    SIM.cash -= cost;
+    const p = SIM.pos[o.code] || {code: o.code, name: o.name, shares: 0, cost: 0, type: o.type, stop: o.stop, opened: t, buyOrder: o.id, stopHit: null};
+    p.cost = (p.cost * p.shares + cost) / (p.shares + o.shares); p.shares += o.shares; if (o.stop) p.stop = o.stop; p.type = o.type;
+    SIM.pos[o.code] = p;
+  } else {
+    const p = SIM.pos[o.code]; if (!p || p.shares < o.shares) { o.status = "rejected"; o.note = "模擬持股不足"; return; }
+    const tax = simTax(o.code, amt, p.type), net = amt - fee - tax;
+    SIM.cash += net;
+    const buyO = SIM.orders.find(x => x.id === p.buyOrder) || {};
+    const pnl = Math.round(net - p.cost * o.shares);
+    SIM.trades.push({code: o.code, name: o.name, type: p.type, shares: o.shares, buy: +(p.cost).toFixed(2), sell: price, pnl, ret: +((net / (p.cost * o.shares) - 1) * 100).toFixed(2),
+      opened: p.opened, closed: t, why: why || "手動賣出", entryViol: simViolations(buyO), exitViol: [
+        ...(p.stopHit && (new Date(t) - new Date(p.stopHit)) > 5 * 60000 && !(why || "").includes("停損") ? [`碰到停損後 ${Math.round((new Date(t) - new Date(p.stopHit)) / 60000)} 分鐘才出場`] : []),
+        ...((why || "").includes("13:25") ? ["當沖沒在 13:25 前自己出場"] : [])]});
+    p.shares -= o.shares; if (p.shares <= 0) delete SIM.pos[o.code];
+  }
+  o.status = "filled"; o.fill = price; o.fillT = t;
+  SIM.fills.push({t, code: o.code, name: o.name, side: o.side, shares: o.shares, price, why: why || (o.kind === "market" ? "市價" : "限價")});
+}
+const tIso = d => `${twDate(d)}T${hm(d)}`;
+async function simCycle(force) {
+  if (!SIM || !rtKey()) return;
+  const now = twNow(), today = twDate(now), ph = rtPhase(now).key;
+  let changed = false;
+  for (const o of SIM.orders.filter(o => o.status === "pending" && o.date < today)) { o.status = "expired"; o.note = "當天收盤前沒成交（或當天沒開網站，無法比對）"; changed = true; }
+  const codes = [...new Set([...SIM.orders.filter(o => o.status === "pending").map(o => o.code), ...Object.keys(SIM.pos)])];
+  if (!codes.length || ["closed"].includes(ph) || (ph === "pre" && !force)) { if (changed) { simSave(); renderSim(); } return; }
+  for (const code of codes) {
+    let bars; try { bars = fgBars(await fugle(`intraday/candles/${code}?timeframe=1`)); } catch { continue; }
+    if (!bars.length || twDate(bars[0].t) !== today) continue;
+    const last = bars[bars.length - 1];
+    for (const o of SIM.orders.filter(o => o.status === "pending" && o.code === code)) {
+      const after = bars.filter(b => b.t >= new Date(o.tMin));
+      for (const b of after) {
+        if (o.kind === "market") { simFill(o, b.m === new Date(o.tMin).getHours() * 60 + new Date(o.tMin).getMinutes() ? b.c : b.o, tIso(b.t), "市價"); break; }   // 下單那分鐘用最新成交價，之後的分鐘用開盤價
+        const hit = o.side === "buy" ? (SIM.cons ? b.l < o.price : b.l <= o.price) : (SIM.cons ? b.h > o.price : b.h >= o.price);
+        if (hit) { const px = o.side === "buy" ? Math.min(o.price, b.o) : Math.max(o.price, b.o); simFill(o, px, tIso(b.t)); break; }
+      }
+      if (o.status !== "pending") changed = true;
+      else if (now.getHours() * 60 + now.getMinutes() >= 810) { o.status = "expired"; o.note = "收盤沒成交"; changed = true; }
+    }
+    const p = SIM.pos[code];
+    if (p) {
+      if (p.stop && !p.stopHit) { const sb = bars.find(b => b.t >= new Date(p.opened) && b.l <= p.stop); if (sb) { p.stopHit = tIso(sb.t); SIM.events.push({t: p.stopHit, code, msg: `${p.name} 碰到停損 ${p.stop}`}); toast(`🧪 模擬：${p.name} 碰到停損 ${p.stop}，記得出場`); changed = true; } }
+      const m = now.getHours() * 60 + now.getMinutes();
+      if (p.type === "當沖" && m >= 805) {          // 13:25 強制平倉
+        const b = bars.filter(x => x.m <= 805).pop() || last;
+        const o = {id: "auto" + Date.now() + code, code, name: p.name, side: "sell", kind: "market", type: "當沖", shares: p.shares, date: today, status: "pending"};
+        SIM.orders.push(o); simFill(o, b.c, tIso(b.t), "13:25 強制平倉"); changed = true;
+      }
+      p.last = last.c; p.lastT = hm(last.t);
+    }
+  }
+  if (changed || force) simSave();
+  if (location.hash === "#sim") renderSim();
+}
+setInterval(() => { if (SIM && !document.hidden) simCycle(); }, 30000);
+
+function simReport(range) {
+  const today = twDate(twNow()), tr = SIM.trades.filter(t => range === "all" || (t.closed || "").slice(0, 10) === today);
+  if (!tr.length) return `<div class="empty">${range === "all" ? "還沒有完成的模擬交易。" : "今天還沒有完成（買進又賣出）的模擬交易。"}</div>`;
+  const clean = tr.filter(t => !t.entryViol.length && !t.exitViol.length), dirty = tr.filter(t => t.entryViol.length || t.exitViol.length);
+  const st = xs => xs.length ? {n: xs.length, w: Math.round(xs.filter(x => x.pnl > 0).length / xs.length * 100), pnl: xs.reduce((a, x) => a + x.pnl, 0), avg: +(xs.reduce((a, x) => a + x.ret, 0) / xs.length).toFixed(2)} : null;
+  const a = st(tr), c = st(clean), d = st(dirty), vc = {};
+  tr.forEach(t => [...t.entryViol, ...t.exitViol].forEach(v => { const k = v.replace(/[\d.+%]+/g, "").replace(/（.*）/, ""); vc[k] = (vc[k] || 0) + 1; }));
+  const sys = S.rep?.stats?.["當沖訊號"];
+  return `<div class="minirow"><div class="mini"><span>交易筆數</span><b>${a.n}</b></div><div class="mini"><span>守紀律</span><b class="${clean.length === a.n ? "down" : ""}">${clean.length}/${a.n}</b></div><div class="mini"><span>勝率</span><b>${a.w}%</b></div><div class="mini"><span>總損益</span><b class="${cls(a.pnl)}">${a.pnl > 0 ? "+" : ""}${fmt(a.pnl)}</b></div></div>
+    <div class="list" style="margin-top:10px">
+      <div class="row"><span>✅ 守紀律的交易</span><span class="r">${c ? `${c.n} 筆・勝率 ${c.w}%・平均 <b class="${cls(c.avg)}">${pct(c.avg)}</b>` : "—"}</span></div>
+      <div class="row"><span>⚠️ 違規的交易</span><span class="r">${d ? `${d.n} 筆・勝率 ${d.w}%・平均 <b class="${cls(d.avg)}">${pct(d.avg)}</b>` : "—"}</span></div>
+      ${sys?.n ? `<div class="row"><span>🤖 系統照訊號（參考）</span><span class="r">${sys.n} 筆・勝率 ${sys.win_rate}%・平均 <b class="${cls(sys.expectancy)}">${pct(sys.expectancy)}</b></span></div>` : ""}
+    </div>
+    ${Object.keys(vc).length ? `<h3 class="sub-h">最常犯的錯</h3><ul class="reasons">${Object.entries(vc).sort((x, y) => y[1] - x[1]).map(([k, n]) => `<li>${esc(k)}：${n} 次</li>`).join("")}</ul>` : `<p class="note">全部都有照紀律，讚！</p>`}`;
+}
+let simRange = "today";
+function renderSim() {
+  if (!S.rep) return;
+  simLoad();
+  $("#simNeedKey").hidden = !!rtKey();
+  const posVal = Object.values(SIM.pos).reduce((a, p) => a + (p.last || RT.quotes[p.code]?.price || S.byCode[p.code]?.p || p.cost) * p.shares, 0);
+  const eq = SIM.cash + posVal, tot = eq - SIM.capital;
+  $("#simAcct").innerHTML = `<div class="statrow"><div class="mini"><span>模擬本金</span><b>${fmt(SIM.capital)}</b></div><div class="mini"><span>現金</span><b>${fmt(Math.round(SIM.cash))}</b></div><div class="mini"><span>持倉市值</span><b>${fmt(Math.round(posVal))}</b></div><div class="mini"><span>總損益</span><b class="${cls(tot)}">${tot > 0 ? "+" : ""}${fmt(Math.round(tot))}（${pct(tot / SIM.capital * 100)}）</b></div></div>`;
+  const pend = SIM.orders.filter(o => o.status === "pending"), recent = SIM.orders.filter(o => o.status !== "pending" && o.date === twDate(twNow()) && !String(o.id).startsWith("auto")).slice(-6).reverse();
+  $("#simOrdSub").textContent = pend.length ? `${pend.length} 筆等待成交` : "";
+  $("#simOrders").innerHTML = [...pend, ...recent].map(o => `<div class="simrow"><div><b>${o.side === "buy" ? "買" : "賣"} ${esc(o.code)} ${esc(o.name)}</b> ${o.shares >= 1000 && o.shares % 1000 === 0 ? o.shares / 1000 + " 張" : fmt(o.shares) + " 股"}・${o.kind === "market" ? "市價" : "限價 " + o.price}・${esc(o.type)}
+      <div class="sub2">${esc(o.date.slice(5))} ${esc(o.tMinLabel || "")} 下單・${o.status === "pending" ? "等待成交" : o.status === "filled" ? `已成交 ${o.fill}（${esc(o.fillT.slice(11))}）` : o.status === "expired" ? "未成交：" + esc(o.note || "") : "失敗：" + esc(o.note || "")}${o.label ? "・下單時系統：" + esc(plain(o.label)) : ""}</div>
+      ${o.side === "buy" ? (simViolations(o).length ? `<div class="viol">⚠️ ${esc(simViolations(o).join("、"))}</div>` : `<div class="okr">✓ 進場符合紀律</div>`) : ""}</div>
+      ${o.status === "pending" ? `<button class="btn" type="button" data-scancel="${esc(o.id)}">取消</button>` : ""}</div>`).join("") || `<div class="empty">沒有委託。</div>`;
+  $("#simPos").innerHTML = Object.values(SIM.pos).map(p => { const px = p.last || RT.quotes[p.code]?.price || S.byCode[p.code]?.p, r = px ? (px / p.cost - 1) * 100 : null;
+    return `<div class="simrow"><div><b>${esc(p.code)} ${esc(p.name)}</b>・${esc(p.type)}・${p.shares >= 1000 && p.shares % 1000 === 0 ? p.shares / 1000 + " 張" : fmt(p.shares) + " 股"}
+      <div class="sub2">成本 ${fmt(p.cost, 2)}（含手續費）・現價 ${fmt(px, 2)}${p.lastT ? "（" + esc(p.lastT) + "）" : ""}・停損 ${p.stop || "未設"}${p.stopHit ? `・<span class="viol">${esc(p.stopHit.slice(11))} 已碰停損</span>` : ""}</div>
+      <div class="${cls(r)}" style="font-weight:700">${r != null ? pct(r) : ""}</div></div>
+      <button class="btn" type="button" data-ssell="${esc(p.code)}">市價賣出</button></div>`; }).join("") || `<div class="empty">沒有模擬持倉。</div>`;
+  $("#simFills").innerHTML = SIM.fills.length ? `<thead><tr><th class="l">時間</th><th class="l">個股</th><th class="l">買賣</th><th>股數</th><th>價格</th><th class="l">說明</th></tr></thead><tbody>${SIM.fills.slice().reverse().slice(0, 60).map(f => `<tr><td class="l num">${esc(f.t.slice(5).replace("T", " "))}</td><td class="l">${esc(f.code)} ${esc(f.name)}</td><td class="l ${f.side === "buy" ? "up" : "down"}">${f.side === "buy" ? "買" : "賣"}</td><td class="num">${fmt(f.shares)}</td><td class="num">${fmt(f.price, 2)}</td><td class="l note">${esc(f.why)}</td></tr>`).join("")}</tbody>` : `<tr><td class="empty">尚無成交</td></tr>`;
+  $("#simReport").innerHTML = simReport(simRange);
+  $("#sCap").value = SIM.capital; $("#sDisc").value = SIM.disc; $("#sCons").checked = !!SIM.cons;
+  if (!$("#sCodes").children.length) $("#sCodes").innerHTML = (S.stocks || []).slice(0, 3000).map(r => `<option value="${esc(r.c)}">${esc(r.n)}</option>`).join("");
+  simHint();
+}
+function simResolve(v) { v = (v || "").trim(); if (S.byCode[v]) return v; const r = (S.stocks || []).find(x => x.n === v); return r ? r.c : v; }
+async function simHint(fetchLive) {
+  const code = simResolve($("#sCode").value); if (!code || !S.byCode[code]) { $("#sHint").textContent = ""; return; }
+  if (fetchLive && rtKey() && !["pre", "closed"].includes(rtPhase().key)) { try { RT.quotes[code] = fgQuote(await fugle("intraday/quote/" + code)); } catch {} }
+  const c = simCtx(code), it = (S.live?.daytrade?.items || []).find(i => i.code === code);
+  $("#sHint").innerHTML = `${esc(S.byCode[code].n)}・現價 ${fmt(c.price, 2)}${it ? `・系統當沖判斷：<b>${esc(plain(it.label))}</b>（停損參考 ${it.levels?.stop ?? "—"}）` : "・不在今天當沖候選"}・大盤當沖環境 ${c.env ?? "—"} 分`;
+  if (!$("#sPrice").value && c.price) $("#sPrice").placeholder = c.price;
+}
+$("#sCode").addEventListener("change", () => simHint(true));
+seg($("#sRange"), k => { simRange = k; renderSim(); });
+$("#sSubmit").addEventListener("click", async () => {
+  if (!rtKey()) { $("#sMsg").textContent = "需要富果金鑰"; return; }
+  simLoad();
+  const code = simResolve($("#sCode").value), row = S.byCode[code];
+  if (!row) { $("#sMsg").textContent = "找不到這檔"; return; }
+  const side = $("#sSide").value, kind = $("#sKind").value, type = $("#sType").value, c = simCtx(code, side);
+  const price = kind === "limit" ? parseFloat($("#sPrice").value || c.price) : null;
+  const shares = simSharesFrom($("#sQty").value || "1", $("#sUnit").value, price || c.price);
+  if (!shares) { $("#sMsg").textContent = "數量不對"; return; }
+  if (side === "sell" && !(SIM.pos[code]?.shares >= shares)) { $("#sMsg").textContent = "模擬持股不足（模擬不能放空）"; return; }
+  const now = twNow(), stop = parseFloat($("#sStop").value) || null;
+  const o = {id: "o" + Date.now(), code, name: row.n, side, kind, type, price, shares, stop, date: twDate(now), tMin: new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()).toISOString(), tMinLabel: hm(now), status: "pending", ctx: c, label: c.label};
+  if (kind === "market") o.at = c.price;
+  SIM.orders.push(o); simSave();
+  const v = simViolations(o);
+  $("#sMsg").innerHTML = v.length ? `<span class="viol">已送出，但注意：${esc(v.join("、"))}</span>` : "已送出，等待成交";
+  renderSim(); await simCycle(true);
+});
+document.addEventListener("click", async e => {
+  const cc = e.target.closest("[data-scancel]"), ss = e.target.closest("[data-ssell]");
+  if (cc) { const o = SIM.orders.find(x => x.id === cc.dataset.scancel); if (o && o.status === "pending") { o.status = "expired"; o.note = "自己取消"; simSave(); renderSim(); } }
+  if (ss) { const p = SIM.pos[ss.dataset.ssell]; if (!p) return; const now = twNow();
+    const o = {id: "o" + Date.now(), code: p.code, name: p.name, side: "sell", kind: "market", type: p.type, shares: p.shares, date: twDate(now), tMin: new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()), tMinLabel: hm(now), status: "pending", at: p.last || RT.quotes[p.code]?.price, ctx: simCtx(p.code, "sell")};
+    SIM.orders.push(o); simSave(); toast("已送出模擬市價賣單"); await simCycle(true); }
+});
+$("#sSaveCfg").addEventListener("click", () => { simLoad(); const cap = parseFloat($("#sCap").value), disc = parseFloat($("#sDisc").value);
+  if (cap > 0 && cap !== SIM.capital) { SIM.cash += cap - SIM.capital; SIM.capital = cap; }
+  if (disc > 0 && disc <= 1) SIM.disc = disc; SIM.cons = $("#sCons").checked; simSave(); renderSim(); toast("模擬設定已儲存"); });
+$("#sReset").addEventListener("click", e => { const b = e.target; if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "再按一次確認清空"; return; }
+  const cap = SIM?.capital || 500000; SIM = {...simDefault(), capital: cap, cash: cap}; simSave(); b.dataset.confirm = ""; b.textContent = "清空重來"; renderSim(); toast("模擬帳戶已清空"); });
+
 async function boot() {
   route();
   try { S.rep = await getJSON("data/report.json"); }
@@ -2463,6 +2695,7 @@ async function boot() {
   setInterval(() => { if (S.rep) renderTop(); }, 60000);
   await pollLive(); setInterval(pollLive, 60000);
   rtCycle(true); setInterval(() => rtCycle(), 30000); renderNudge();
+  simLoad(); simCycle(true);
 }
 boot();
 </script>
