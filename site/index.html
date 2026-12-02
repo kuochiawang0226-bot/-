@@ -829,6 +829,12 @@ canvas{max-width:100%}
       <div class="card"><header><h2>中長期每月成績</h2><span class="spacer"></span><span class="sub">5 日內先碰 +5% / −7%</span></header><div class="chartbox sm"><canvas id="btChart" aria-label="每月勝率"></canvas></div></div>
       <div class="card"><header><h2>近 20 筆中長期紀錄</h2></header><div class="list" id="btSeries"></div></div>
     </div>
+    <div class="card" id="newsAccCard" hidden>
+      <header><svg class="i"><use href="#i-news"/></svg><h2>新聞判讀準確度</h2><span class="spacer"></span><span class="sub" id="newsAccSub"></span></header>
+      <p class="note" style="margin-top:0">每則被判為利多／利空的個股新聞，看「下一次收盤」那檔股票比大盤多漲或多跌。命中＝利空真的跑輸大盤、利多真的贏過大盤。每天自動累積。</p>
+      <div class="tablewrap"><table id="newsAccT"><thead><tr><th class="l">類別</th><th>筆數</th><th>命中率</th><th>平均（比大盤）</th></tr></thead><tbody></tbody></table></div>
+      <h3 class="sub-h">最近驗證的新聞</h3><div class="list" id="newsAccL"></div>
+    </div>
     <div class="card" id="fStudyCard" hidden>
       <header><svg class="i"><use href="#i-trophy"/></svg><h2>評分因子回測</h2><span class="spacer"></span><span class="sub" id="fStudySub"></span></header>
       <p class="note" style="margin-top:0">全市場（成交額夠大的上市櫃股），每 5 個交易日看一次：符合條件的股票，之後 20 天比大盤平均多賺（紅）或少賺（綠）多少。綜合評分的權重就是依這張表調整。</p>
@@ -1107,15 +1113,22 @@ function newsRisk() {
     const strong = NEWS_STRONG.test(n.title), mkt = NEWS_DROP.test(n.title) && !NEWS_SKIP.test(n.title);
     if (strong || mkt) hits.push({...n, strong});
   }
-  const pts = !hits.length ? 0 : hits.some(h => h.strong) || hits.length >= 2 ? -20 : -10;
-  return {hits: hits.slice(0, 5), pts};
+  // 第二層：價格確認。黑天鵝（戰爭、強震、停市）一律算；大盤重挫標題要指數或夜盤真的跌才扣分
+  const li = RT.index || S.live?.index?.["^TWII"], live = li?.price && li?.prev && (li.date || twDate(twNow())) >= twDate(twNow()) ? (li.price / li.prev - 1) * 100 : null;
+  const night = (r.market.regime.premarket?.items || []).find(i => i.k === "台指期夜盤"), nightPct = night ? parseFloat(night.v) : null;
+  const confirmed = (live != null && live <= -1) || (live == null && nightPct != null && nightPct <= -0.8);
+  const strong = hits.some(h => h.strong);
+  const pts = !hits.length ? 0 : strong ? -20 : !confirmed ? 0 : hits.length >= 2 ? -20 : -10;
+  return {hits: hits.slice(0, 5), pts, confirmed, live, nightPct, strong};
 }
 function applyNewsRisk() {
   const r = S.rep; if (!r) return;
   const base = r._dtBase || (r._dtBase = r.market.regime.daytrade);
   if (!base?.factors) return;
   const nr = newsRisk();
-  const f = {k: "收盤後的重大利空新聞", pts: nr.pts, on: nr.pts < 0, why: nr.hits.length ? nr.hits.map(h => h.title).slice(0, 2).join("／") : "目前沒有偵測到大盤層級的利空新聞", news: nr.hits};
+  const f = {k: "收盤後的重大利空新聞", pts: nr.pts, on: nr.pts < 0, news: nr.hits,
+    why: !nr.hits.length ? "目前沒有偵測到大盤層級的利空新聞" : nr.pts < 0 ? (nr.strong ? "黑天鵝事件：" : `市場已確認（${nr.live != null ? "加權 " + pct(nr.live) : "夜盤 " + nr.nightPct + "%"}）：`) + nr.hits.map(h => h.title).slice(0, 2).join("／")
+      : `有利空標題，但市場沒反應（${nr.live != null ? "加權 " + pct(nr.live) : nr.nightPct != null ? "夜盤 " + nr.nightPct + "%" : "尚未開盤"}），暫不扣分：` + nr.hits.map(h => h.title).slice(0, 2).join("／")};
   const score = Math.max(0, (base.score ?? 100) + nr.pts);
   const [key, label] = score >= 70 ? ["green", "🟢 可做"] : score >= 45 ? ["yellow", "🟡 減量"] : ["red", "🔴 停做"];
   const v = {...base, score, key: base.key === "red" && score >= 45 && !nr.pts ? base.key : key, label: base.key === "red" && score >= 45 && !nr.pts ? base.label : label,
@@ -2241,32 +2254,49 @@ function dtCard(i, inSheet = false) {
     <div class="lv">${lv}</div>
     ${i.checks?.length ? `<div class="cklist">${i.checks.map(c => `<div><span class="ck ${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span>${esc(c.k)}${c.bonus ? "（加分）" : ""}<span class="v">${esc(c.v || "")}</span></div>`).join("")}</div>` : ""}
     <ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
-    ${i.news ? `<div class="dtnews">${[...i.news.mops, ...i.news.neg, ...i.news.pos].filter((n, k, a) => a.indexOf(n) === k).slice(0, 3).map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}｜${esc(n.title)}</a>`).join("")}</div>` : ""}
+    ${i.news ? `<div class="dtnews">${i.news.slice(0, 3).map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}｜${esc(n.title)}</a>`).join("")}</div>` : ""}
     ${i.price ? `<div class="dtfoot"><span>開 ${fmt(i.open, 2)}</span><span>高 ${fmt(i.high, 2)}</span><span>低 ${fmt(i.low, 2)}</span><span>量能 ${i.pace ?? "—"} 倍</span><span>1 張約 ${i.lot_cost_w} 萬・50 萬可買 ${i.lots} 張</span></div>` : ""}
   </article>`;
 }
-/* 個股新聞判讀：前一個收盤後到現在，這檔有沒有利空／利多／重大訊息 */
-const STK_NEG = /下修|虧損|轉虧|衰退|減資|違約|跳票|停工|停產|火災|爆炸|檢調|搜索|約談|起訴|處分|裁罰|罰鍰|掏空|下市|全額交割|撤銷|解約|砍單|跌停|利空|重挫|大跌|賣超/;
-const STK_POS = /上修|創新高|獲利|轉盈|大單|接單|漲停|利多|併購|增資.*溢價|調升|成長|擴產|旺季|買超/;
+/* 個股新聞判讀（第一層：官方重大訊息依公告用語分類；媒體新聞用嚴格關鍵字）
+   規則在 data/news_rules.json，與雲端排程（engine/newsclass.py）共用同一份 */
+S.rules = null;
+async function loadRules() { try { const j = await getJSON("data/news_rules.json"); S.rules = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, new RegExp(v)])); } catch { S.rules = null; } }
+function classifyNews(n) {
+  const R = S.rules, t = n.title || ""; if (!R) return {src: "", dir: "none"};
+  if (n.cat === "重大訊息") {
+    if (R.off_neg.test(t)) return {src: "official", dir: "neg"};
+    if (R.off_pos.test(t) && !R.off_pos_veto.test(t)) return {src: "official", dir: "pos"};
+    if (R.off_watch.test(t) && !R.off_watch_veto.test(t)) return {src: "official", dir: "watch"};
+    return {src: "official", dir: "none"};
+  }
+  if (R.skip.test(t)) return {src: "media", dir: "none"};
+  if (R.stk_neg.test(t)) return {src: "media", dir: "neg"};
+  if (R.stk_pos.test(t)) return {src: "media", dir: "pos"};
+  return {src: "media", dir: "none"};
+}
 function stockNews(code) {
-  const r = S.rep, news = (S.live?.news?.length ? S.live.news : r.news) || [], since = r.basis + "T13:30", out = {neg: [], pos: [], mops: []};
+  const r = S.rep, news = (S.live?.news?.length ? S.live.news : r.news) || [], since = r.basis + "T13:30", out = [];
   for (const n of news) {
     if (n.time <= since || !(n.stocks || []).some(x => x.code === code)) continue;
-    if (n.cat === "重大訊息") out.mops.push(n);
-    if (NEWS_SKIP.test(n.title) && n.cat !== "重大訊息") continue;
-    if (STK_NEG.test(n.title)) out.neg.push(n); else if (STK_POS.test(n.title)) out.pos.push(n);
+    const c = classifyNews(n); if (c.dir !== "none") out.push({...n, ...c});
   }
   return out;
 }
-function withNews(i) {                         // 把新聞疊到當沖判斷上：利空時「可進」降為「觀察」
-  const nw = stockNews(i.code); if (!nw.neg.length && !nw.pos.length && !nw.mops.length) return i;
-  const x = {...i, news: nw, reasons: [...(i.reasons || [])]};
-  if (nw.neg.length) {
-    x.reasons.unshift(`⚠️ 有利空新聞：${nw.neg[0].title}`);
-    if (x.status === "go") { x.status = "watch"; x.label = "👀 觀察（有利空新聞，先別進）"; }
+/* 第二層：價格確認。官方利空一律警示；媒體利空要股價真的跌 2% 以上才算確認，沒反應只標留意 */
+function withNews(i) {
+  const nw = stockNews(i.code); if (!nw.length) return i;
+  const x = {...i, news: nw, reasons: [...(i.reasons || [])]}, chg = i.chg, has = chg != null;
+  const offNeg = nw.find(n => n.src === "official" && n.dir === "neg"), medNeg = nw.find(n => n.src === "media" && n.dir === "neg");
+  const watch = nw.find(n => n.dir === "watch"), pos = nw.find(n => n.dir === "pos");
+  const down = () => { if (x.status === "go") { x.status = "watch"; x.label = "👀 觀察（利空消息，先別進）"; } };
+  if (offNeg) { x.reasons.unshift(`⚠️ 官方公告利空：${offNeg.title}${has ? `（股價 ${pct(chg)}）` : ""}`); down(); }
+  else if (medNeg) {
+    if (has && chg <= -2) { x.reasons.unshift(`⚠️ 利空新聞且股價已反應（${pct(chg)}）：${medNeg.title}`); down(); }
+    else x.reasons.unshift(`📰 媒體利空、股價${has ? `未明顯反應（${pct(chg)}）` : "待開盤確認"}，先留意：${medNeg.title}`);
   }
-  if (nw.mops.length) x.reasons.unshift(`📢 有重大訊息：${nw.mops[0].title}（先看內容再進）`);
-  if (nw.pos.length && !nw.neg.length) x.reasons.push(`📰 有利多新聞：${nw.pos[0].title}（小心開高追價）`);
+  if (watch) x.reasons.unshift(`📢 重大訊息（${watch.title}）：方向不明，先看內容再進`);
+  if (pos) x.reasons.push(`📰 ${pos.src === "official" ? "官方公告" : "媒體"}利多：${pos.title}${has && chg >= 5 ? "（已大漲，小心追高）" : ""}`);
   return x;
 }
 function liveDaytrade() {
@@ -2351,7 +2381,16 @@ function renderBacktest() {
   drawBt();
   renderStudy();
 }
+function renderNewsAcc() {
+  const a = S.rep?.news_accuracy; $("#newsAccCard").hidden = !a; if (!a) return;
+  const names = {official_neg: "官方公告・利空", official_pos: "官方公告・利多", media_neg: "媒體新聞・利空", media_pos: "媒體新聞・利多"};
+  const rows = Object.entries(names).filter(([k]) => a[k]);
+  $("#newsAccSub").textContent = `等待驗證 ${a.pending} 則`;
+  $("#newsAccT tbody").innerHTML = rows.length ? rows.map(([k, n]) => `<tr><td class="l">${n}</td><td class="num">${a[k].n}</td><td class="num">${a[k].hit}%</td><td class="num ${cls(a[k].avg)}">${pct(a[k].avg)}</td></tr>`).join("") : `<tr><td class="l note" colspan="4">剛開始累積，明天收盤後會出現第一批結果。</td></tr>`;
+  $("#newsAccL").innerHTML = (a.recent || []).slice().reverse().map(x => `<div class="row"><span>${x.dir === "neg" ? chip("利空", "green") : chip("利多", "red")} ${esc(x.code)} ${esc(x.title)}<br><small class="muted">${esc(x.src === "official" ? "官方公告" : "媒體")}・${esc(mdOf(x.time))} → ${esc(mdOf(x.react))} 收盤</small></span><span class="r ${cls(x.ret)}">${pct(x.ret)}</span></div>`).join("") || `<div class="empty">還沒有驗證完成的新聞。</div>`;
+}
 async function renderFStudy() {
+  renderNewsAcc();
   if (S.fStudy === undefined) { try { S.fStudy = await getJSON("data/factor_study.json"); } catch { S.fStudy = null; } }
   const d = S.fStudy; $("#fStudyCard").hidden = !d; if (!d) return;
   $("#fStudySub").innerHTML = `${esc(d.period[0].slice(5))} ～ ${esc(d.period[1].slice(5))}｜${d.dates} 個時間點 ${stampHTML("text", "回測於 " + mdOf(d.generated))}`;
@@ -2828,7 +2867,7 @@ async function boot() {
   route();
   try { S.rep = await getJSON("data/report.json"); }
   catch { $("#basis").textContent = "讀不到資料：排程可能還沒跑過。"; return; }
-  applyNewsRisk();
+  await loadRules(); applyNewsRisk();
   try { S.stocks = await getJSON("data/stocks.json"); S.byCode = Object.fromEntries(S.stocks.map(r => [r.c, r])); } catch {}
   const inds = [...new Set(S.stocks.map(r => r.i).filter(Boolean))].sort();
   $("#indSel").insertAdjacentHTML("beforeend", inds.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join(""));

@@ -33,6 +33,51 @@ def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
+def news_log(news: list, stocks: dict, days: list, idx_closes: list) -> dict:
+    """新聞判讀記錄與驗證：每則判為利多／利空的個股新聞，看「下一次收盤」該股比大盤多漲或多跌。"""
+    from .newsclass import classify
+    p = ROOT / "data" / "news_log.json"
+    log = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+    seen = {(x["id"], x["code"]) for x in log}
+    for n in news:
+        c = classify(n.get("title", ""), n.get("cat", ""))
+        if c["dir"] not in ("neg", "pos") or not n.get("time"):
+            continue
+        for st in (n.get("stocks") or [])[:3]:
+            key = (n.get("id") or n.get("url"), st["code"])
+            if key in seen or not src.is_common_stock(st["code"]):
+                continue
+            seen.add(key)
+            log.append({"id": key[0], "code": st["code"], "name": st.get("name", ""), "time": n["time"], "title": n["title"][:80],
+                        "src": c["src"], "dir": c["dir"]})
+    idx_by_day = {d.isoformat(): (idx_closes[i] / idx_closes[i - 1] - 1) * 100 for i, d in enumerate(days) if i}
+    dstr = [d.isoformat() for d in days]
+    for x in log:
+        if "ret" in x:
+            continue
+        react = next((d for d in dstr if f"{d}T13:30" >= x["time"][:16]), None)
+        if not react or react not in idx_by_day:
+            continue
+        bars = (stocks.get(x["code"]) or {}).get("_bars") or []
+        bi = next((i for i, b in enumerate(bars) if b["date"].isoformat() == react), None)
+        if bi is None or bi == 0:
+            continue
+        sr = (bars[bi]["close"] / bars[bi - 1]["close"] - 1) * 100
+        x["react"], x["ret"] = react, round(sr - idx_by_day[react], 2)
+    log = log[-4000:]
+    p.write_text(json.dumps(log, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    out = {}
+    for s_ in ("official", "media"):
+        for d_ in ("neg", "pos"):
+            xs = [x["ret"] for x in log if x["src"] == s_ and x["dir"] == d_ and "ret" in x]
+            if xs:
+                hit = sum(1 for r in xs if (r < 0 if d_ == "neg" else r > 0))
+                out[f"{s_}_{d_}"] = {"n": len(xs), "hit": round(hit / len(xs) * 100, 1), "avg": round(sum(xs) / len(xs), 2)}
+    out["pending"] = sum(1 for x in log if "ret" not in x)
+    out["recent"] = [x for x in log if "ret" in x][-12:]
+    return out
+
+
 def load_tdcc() -> dict:
     """集保千張大戶：抓本週資料，存一份精簡快照到 data/tdcc/，和上週、四週前比較。"""
     snap_dir = ROOT / "data" / "tdcc"
@@ -290,6 +335,7 @@ def build(now: dt.datetime) -> dict:
         ma200 = sum(cl[-200:]) / 200
     regime = stg.market_regime(idx_closes, basis_pct, mi["breadth"], (oi or {}).get("外資", {}).get("oi_net"),
                                sox.get("down3"), event_day=False, ma200=ma200)
+    news_acc = try_("新聞判讀記錄", lambda: news_log(news, stocks, days, idx_closes), fallback=None)
     scorecard.PRELOADED.update({c: s["_bars"] for c, s in stocks.items() if s.get("_bars")})
     sel, dtrec = scorecard.load()
     n1 = try_("中長期補分", lambda: scorecard.score_selection(sel, today), fallback=0)
@@ -410,6 +456,7 @@ def build(now: dt.datetime) -> dict:
                    "disposal": [{"code": k, **v} for k, v in disposal.items() if src.is_common_stock(k)]},
         "global": glob, "news": news[:120], "events": events,
         "breaker": brk, "midterm": mid, "composite": cmp_, "daytrade": dtp, "value": vp,
+        "news_accuracy": news_acc,
         "stats": {"中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt, "當沖訊號": st_sig,
                   "monthly": scorecard.monthly(sel, "中長期"), "scored_today": {"selection": n1, "daytrade": n2}},
         "quality": quality, "table": table,

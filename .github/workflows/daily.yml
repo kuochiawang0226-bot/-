@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "stock-bot"
           git config user.email "stock-bot@users.noreply.github.com"
-          for f in site/data/report.json site/data/stocks.json site/data/live.json site/data/exit_study.json data/exit_study.json site/data/daytrade_study.json data/daytrade_study.json site/data/factor_study.json data/factor_study.json data/scorecard data/daily data/tdcc; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in site/data/report.json site/data/stocks.json site/data/live.json site/data/exit_study.json data/exit_study.json site/data/daytrade_study.json data/daytrade_study.json site/data/factor_study.json data/factor_study.json data/scorecard data/daily data/tdcc data/news_log.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || git commit -m "每日資料 $(date +%F_%H%M)"
           git pull --rebase -X ours || true
           git push
