@@ -219,6 +219,15 @@ body.simmode main.wrap{background:repeating-linear-gradient(135deg,transparent 0
 .envfx li small{display:block;color:var(--muted);font-size:.74rem}
 .envfx .pts{min-width:34px;text-align:center;font-family:var(--f-num);font-weight:700;border-radius:8px;padding:1px 4px;background:var(--surface-2)}
 .envfx li.on .pts{color:var(--up);background:var(--up-soft)}
+.dtnews{display:grid;gap:4px;margin:6px 0 0;font-size:.78rem}
+.dtnews a{color:var(--muted);text-decoration:none;border-left:3px solid var(--warn);padding-left:8px}
+.envx{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.envlist{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:5px}
+.envlist li{display:flex;gap:8px;font-size:.82rem}
+.envlist li small{display:block;color:var(--muted);font-size:.74rem}
+.envlist .pts{min-width:30px;text-align:center;font-weight:700;border-radius:7px;background:var(--up-soft);color:var(--up);height:fit-content}
+.envlist.ok .pts{background:var(--down-soft);color:var(--down)}
+.gloss:has(.envlist){max-height:70vh;overflow:auto}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -1086,6 +1095,56 @@ document.addEventListener("click", e => {
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") gloss.hidden = true; if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("term")) { e.preventDefault(); showGloss(e.target); } });
 addEventListener("scroll", () => { if (!gloss.hidden && innerWidth > 900) gloss.hidden = true; }, {passive: true});
+/* ── 當沖環境：疊上「重大新聞」因子（新聞每次更新就重算），並可點擊看說明 ── */
+const NEWS_STRONG = /戰爭爆發|開戰|宣戰|飛彈(攻擊|襲擊|試射)|空襲|強震|規模\s?[6-9](\.\d)?\s?(級)?地震|停市|暫停交易|熔斷機制|恐攻|政變|戒嚴|主權違約/;
+const NEWS_DROP = /(台股|加權指數|美股|道瓊|那斯達克|費半|日股|韓股|亞股|全球股市)[^，。、|｜]{0,6}(重挫|暴跌|崩跌|大跌|閃崩|血洗)/;
+const NEWS_SKIP = /基金|退休|沒在怕|回顧|\d+\s?月|上週|本週|週線|年|展望|學堂|教學|懶人包|專欄|觀點|怎麼辦|會不會|嗎/;
+function newsRisk() {
+  const r = S.rep, news = (S.live?.news?.length ? S.live.news : r.news) || [], since = r.basis + "T13:30";
+  const cut = new Date(Date.now() - 30 * 3600e3), hits = [];
+  for (const n of news) {
+    if (n.time <= since || new Date(n.time) < cut) continue;
+    const strong = NEWS_STRONG.test(n.title), mkt = NEWS_DROP.test(n.title) && !NEWS_SKIP.test(n.title);
+    if (strong || mkt) hits.push({...n, strong});
+  }
+  const pts = !hits.length ? 0 : hits.some(h => h.strong) || hits.length >= 2 ? -20 : -10;
+  return {hits: hits.slice(0, 5), pts};
+}
+function applyNewsRisk() {
+  const r = S.rep; if (!r) return;
+  const base = r._dtBase || (r._dtBase = r.market.regime.daytrade);
+  if (!base?.factors) return;
+  const nr = newsRisk();
+  const f = {k: "收盤後的重大利空新聞", pts: nr.pts, on: nr.pts < 0, why: nr.hits.length ? nr.hits.map(h => h.title).slice(0, 2).join("／") : "目前沒有偵測到大盤層級的利空新聞", news: nr.hits};
+  const score = Math.max(0, (base.score ?? 100) + nr.pts);
+  const [key, label] = score >= 70 ? ["green", "🟢 可做"] : score >= 45 ? ["yellow", "🟡 減量"] : ["red", "🔴 停做"];
+  const v = {...base, score, key: base.key === "red" && score >= 45 && !nr.pts ? base.key : key, label: base.key === "red" && score >= 45 && !nr.pts ? base.label : label,
+    factors: [...base.factors.filter(x => x.k !== f.k), f], why: [...(base.why || []), ...(f.on ? [f.k] : [])]};
+  r.market.regime.daytrade = v; r.daytrade.verdict = v;
+}
+function envHTML() {
+  const v = S.rep.market.regime.daytrade, pre = S.rep.market.regime.premarket, fx = v.factors || [];
+  const on = fx.filter(f => f.on), off = fx.filter(f => !f.on);
+  return `<button class="x" type="button" aria-label="關閉">✕</button><h4>今日當沖環境 ${v.score ?? "—"}／100・${esc(plain(v.label))}</h4>
+    <p class="eg" style="margin-top:0">70 分以上可做、45～69 減量、45 以下停做。依據 ${esc(mdOf(S.rep.basis))} 收盤${pre ? "＋今天盤前夜盤、美股" : ""}＋最新新聞。</p>
+    ${on.length ? `<p><b>扣分：</b></p><ul class="envlist">${on.map(f => `<li><span class="pts">${f.pts}</span><span><b>${esc(f.k)}</b><small>${esc(f.why || "")}</small></span></li>`).join("")}</ul>` : `<p><b>沒有任何扣分項目。</b></p>`}
+    ${(fx.find(f => f.news?.length)?.news || []).map(n => `<p class="eg">📰 ${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))} <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></p>`).join("")}
+    <p style="margin-bottom:4px"><b>通過：</b></p><ul class="envlist ok">${off.map(f => `<li><span class="pts">✓</span><span>${esc(f.k)}<small>${esc(f.why || "")}</small></span></li>`).join("")}</ul>
+    ${pre ? `<p class="eg">盤前風向：${esc(pre.label)}（${pre.items.map(i => esc(i.k + " " + i.v)).join("、")}）</p>` : ""}
+    <p class="eg">環境好只代表「今天適合當沖」，個股仍要等「✅ 可進」才進場。</p>`;
+}
+function showEnv(el) {
+  (document.querySelector("dialog[open]") || document.body).append(gloss);
+  gloss.innerHTML = envHTML(); gloss.hidden = false;
+  const r = el.getBoundingClientRect(), w = gloss.offsetWidth, h = gloss.offsetHeight;
+  let x = Math.min(Math.max(12, r.left), innerWidth - w - 12), y = r.bottom + 8;
+  if (y + h > innerHeight - 12) y = Math.max(12, r.top - h - 8);
+  gloss.style.left = x + "px"; gloss.style.top = y + "px";
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-envx]");
+  if (t && S.rep) { e.preventDefault(); e.stopPropagation(); showEnv(t); }
+}, true);
 function renderDict() {
   $("#dict").innerHTML = Object.values(GLOSS).map(([t, d, eg]) => `<div><b>${esc(t)}</b><span>${esc(d)}${eg ? "<br>" + esc(eg) : ""}</span></div>`).join("");
 }
@@ -1135,7 +1194,7 @@ function renderPillSum() {
   const g = S.rep.market.regime, r = S.rep;
   const col = k => k === "green" || k === "normal" ? "var(--down)" : k === "yellow" || k === "cautious" ? "var(--warn)" : "var(--up)";
   const open = !$("#pills").hidden;
-  $("#pillSum").innerHTML = `<span class="d" style="--dot:${col(g.level.key)}">${esc(plain(g.level.label))}</span><span class="d" style="--dot:${col(g.longterm.key)}">中長期${esc(g.longterm.label)}</span><span class="d" style="--dot:${col(g.daytrade.key)}">當沖${esc(plain(g.daytrade.label))}</span>${r.breaker.on ? `<span class="d" style="--dot:var(--up)">斷路器啟動</span>` : ""}<span class="more">${open ? "收起" : "詳細"}${icon("chev")}</span>`;
+  $("#pillSum").innerHTML = `<span class="d" style="--dot:${col(g.level.key)}">${esc(plain(g.level.label))}</span><span class="d" style="--dot:${col(g.longterm.key)}">中長期${esc(g.longterm.label)}</span><span class="d envx" data-envx style="--dot:${col(g.daytrade.key)}">當沖${esc(plain(g.daytrade.label))}</span>${r.breaker.on ? `<span class="d" style="--dot:var(--up)">斷路器啟動</span>` : ""}<span class="more">${open ? "收起" : "詳細"}${icon("chev")}</span>`;
   $("#pillSum").setAttribute("aria-expanded", String(open));
 }
 $("#pillSum").addEventListener("click", () => { $("#pills").hidden = !$("#pills").hidden; store.set("pillsOpen", !$("#pills").hidden); renderPillSum(); });
@@ -1243,7 +1302,7 @@ function renderTop() {
   $("#pills").innerHTML = [
     `<span class="pill ${lv}"><i>部位級距</i><b>${esc(plain(g.level.label))}・單檔≤${g.level.single_max}%</b></span>`,
     `<span class="pill ${lt}"><i>中長期</i><b>${esc(g.longterm.label)}</b></span>`,
-    `<span class="pill ${dtk}"><i>當沖</i><b>${esc(plain(g.daytrade.label))}</b></span>`,
+    `<span class="pill ${dtk} envx" data-envx role="button" tabindex="0"><i>當沖</i><b>${esc(plain(g.daytrade.label))}</b></span>`,
     `<span class="pill ${r.breaker.on ? "bad" : "ok"}"><i>斷路器</i><b>${r.breaker.on ? "啟動" : "未啟動"}</b></span>`,
     `<span class="pill ${g.alarm_count >= 3 ? "bad" : g.alarm_count ? "mid" : "ok"}"><i>四大警報</i><b>${g.alarm_count} / 4</b></span>`,
     `<span class="pill"><i>階段</i><b>${esc(g.stage)}</b></span>`
@@ -1353,11 +1412,11 @@ function renderOverview() {
   orders.push({sev: r.breaker.on ? "red" : "green", ic: "pulse", t: r.breaker.text.replace(/^\S+\s/, ""), why: r.breaker.why, href: "#backtest"});
   const go = r.midterm.filter(p => /🟢/.test(p.status));
   orders.push({sev: go.length ? "green" : "amber", ic: "target", t: go.length ? `中長期可分批：${go.map(p => p.code + " " + p.name).join("、")}` : `中長期今日 0 檔可進場（觀察池 ${r.midterm.length} 檔）`, why: `大盤濾網：${g.longterm.label}（${g.longterm.why}）`, href: "#picks"});
-  orders.push({sev: g.daytrade.key === "red" ? "red" : g.daytrade.key === "yellow" ? "amber" : "green", ic: "pulse", t: `當沖：${g.daytrade.label.replace(/^\S+\s/, "")}｜看盤中即時判斷`, why: g.daytrade.why.join("、") || "環境允許，仍須盤中站穩 VWAP 才進", href: "#daytrade"});
+  orders.push({sev: g.daytrade.key === "red" ? "red" : g.daytrade.key === "yellow" ? "amber" : "green", ic: "pulse", t: `當沖：${g.daytrade.label.replace(/^\S+\s/, "")}（${g.daytrade.score ?? "—"} 分）｜點這裡看依據`, why: g.daytrade.why.join("、") || "環境允許，仍須盤中站穩 VWAP 才進", env: true});
   if (r.value.length) orders.push({sev: "amber", ic: "target", t: `低估值觀察：${r.value.slice(0, 3).map(p => p.code + " " + p.name).join("、")}`, why: "等大盤站回月線再分批試單", href: "#picks"});
   const showAll = S.ordersAll, extra = orders.length - 4;
   if (!showAll && extra > 1) orders.splice(4);
-  $("#orders").innerHTML = orders.map(o => `<li class="sev-${o.sev}${o.code || o.href ? " click" : ""}"${o.code ? ` data-code="${esc(o.code)}"` : o.href ? ` data-href="${o.href}"` : ""}><span class="ic">${icon(o.ic)}</span><div><b>${esc(plain(o.t))}</b><span class="why">${esc(plain(o.why))}</span></div></li>`).join("");
+  $("#orders").innerHTML = orders.map(o => `<li class="sev-${o.sev}${o.code || o.href || o.env ? " click" : ""}"${o.env ? " data-envx" : o.code ? ` data-code="${esc(o.code)}"` : o.href ? ` data-href="${o.href}"` : ""}><span class="ic">${icon(o.ic)}</span><div><b>${esc(plain(o.t))}</b><span class="why">${esc(plain(o.why))}</span></div></li>`).join("");
   $("#orders").nextElementSibling?.classList.contains("showmore") && $("#orders").nextElementSibling.remove();
   if (extra > 1) $("#orders").insertAdjacentHTML("afterend", `<div class="showmore"><button type="button" id="ordersMore">${showAll ? "收起" : `顯示其餘 ${extra} 項`}</button></div>`);
 
@@ -2030,7 +2089,7 @@ function renderSheet(code, d, row, pr) {
         <p class="evact"><b>怎麼做：</b>${esc(ev.act)}</p></div>`; })()}
       ${d?.parts ? `<div class="card"><header>${icon("trophy")}<h2>綜合評分</h2>${stampHTML("close")}<span class="spacer"></span><span class="sub">RS 強度 ${d.rs ?? "—"}（全市場百分位）</span></header>
         <div style="display:flex;gap:16px;align-items:center">${ring(d.score, 64)}<div style="flex:1;min-width:0">${partBars(d.parts)}</div></div></div>` : ""}
-      ${(() => { const di = S.live?.daytrade?.items?.find(x => x.code === code && x.status !== "nodata"); return di ? `<div class="sec-title" style="margin:0"><svg class="i" style="color:var(--accent)"><use href="#i-bolt"/></svg><h2>當沖即時判斷</h2><span class="sub">更新 ${esc((S.live.daytrade.updated || "").slice(11, 16))}</span></div>${dtCard(di, true)}` : ""; })()}
+      ${(() => { const di = (S.live?.daytrade ? liveDaytrade().items : []).find(x => x.code === code && x.status !== "nodata"); return di ? `<div class="sec-title" style="margin:0"><svg class="i" style="color:var(--accent)"><use href="#i-bolt"/></svg><h2>當沖即時判斷</h2><span class="sub">更新 ${esc((S.live.daytrade.updated || "").slice(11, 16))}</span></div>${dtCard(di, true)}` : ""; })()}
       ${d ? `<div class="card">
         <header><h2>K 線</h2><span class="legend" id="kLegend"></span><span class="spacer"></span>
           <div class="seg sm" id="kSeg" role="group" aria-label="K線區間"><button type="button" data-k="m1" aria-pressed="${S.kMode === "m1"}">1 分</button><button type="button" data-k="m5" aria-pressed="${S.kMode === "m5"}">5 分</button><button type="button" data-k="22" aria-pressed="${S.kMode === "d" && S.kN === 22}">1 月</button><button type="button" data-k="66" aria-pressed="${S.kMode === "d" && S.kN === 66}">3 月</button><button type="button" data-k="130" aria-pressed="${S.kMode === "d" && S.kN === 130}">6 月</button></div></header>
@@ -2182,10 +2241,41 @@ function dtCard(i, inSheet = false) {
     <div class="lv">${lv}</div>
     ${i.checks?.length ? `<div class="cklist">${i.checks.map(c => `<div><span class="ck ${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span>${esc(c.k)}${c.bonus ? "（加分）" : ""}<span class="v">${esc(c.v || "")}</span></div>`).join("")}</div>` : ""}
     <ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${i.news ? `<div class="dtnews">${[...i.news.mops, ...i.news.neg, ...i.news.pos].filter((n, k, a) => a.indexOf(n) === k).slice(0, 3).map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}｜${esc(n.title)}</a>`).join("")}</div>` : ""}
     ${i.price ? `<div class="dtfoot"><span>開 ${fmt(i.open, 2)}</span><span>高 ${fmt(i.high, 2)}</span><span>低 ${fmt(i.low, 2)}</span><span>量能 ${i.pace ?? "—"} 倍</span><span>1 張約 ${i.lot_cost_w} 萬・50 萬可買 ${i.lots} 張</span></div>` : ""}
   </article>`;
 }
+/* 個股新聞判讀：前一個收盤後到現在，這檔有沒有利空／利多／重大訊息 */
+const STK_NEG = /下修|虧損|轉虧|衰退|減資|違約|跳票|停工|停產|火災|爆炸|檢調|搜索|約談|起訴|處分|裁罰|罰鍰|掏空|下市|全額交割|撤銷|解約|砍單|跌停|利空|重挫|大跌|賣超/;
+const STK_POS = /上修|創新高|獲利|轉盈|大單|接單|漲停|利多|併購|增資.*溢價|調升|成長|擴產|旺季|買超/;
+function stockNews(code) {
+  const r = S.rep, news = (S.live?.news?.length ? S.live.news : r.news) || [], since = r.basis + "T13:30", out = {neg: [], pos: [], mops: []};
+  for (const n of news) {
+    if (n.time <= since || !(n.stocks || []).some(x => x.code === code)) continue;
+    if (n.cat === "重大訊息") out.mops.push(n);
+    if (NEWS_SKIP.test(n.title) && n.cat !== "重大訊息") continue;
+    if (STK_NEG.test(n.title)) out.neg.push(n); else if (STK_POS.test(n.title)) out.pos.push(n);
+  }
+  return out;
+}
+function withNews(i) {                         // 把新聞疊到當沖判斷上：利空時「可進」降為「觀察」
+  const nw = stockNews(i.code); if (!nw.neg.length && !nw.pos.length && !nw.mops.length) return i;
+  const x = {...i, news: nw, reasons: [...(i.reasons || [])]};
+  if (nw.neg.length) {
+    x.reasons.unshift(`⚠️ 有利空新聞：${nw.neg[0].title}`);
+    if (x.status === "go") { x.status = "watch"; x.label = "👀 觀察（有利空新聞，先別進）"; }
+  }
+  if (nw.mops.length) x.reasons.unshift(`📢 有重大訊息：${nw.mops[0].title}（先看內容再進）`);
+  if (nw.pos.length && !nw.neg.length) x.reasons.push(`📰 有利多新聞：${nw.pos[0].title}（小心開高追價）`);
+  return x;
+}
 function liveDaytrade() {
+  const m = liveDaytradeRaw();
+  if (!m?.items) return m;
+  const items = m.items.map(withNews);
+  return {...m, items, counts: Object.fromEntries(["go", "watch", "no"].map(k => [k, items.filter(i => i.status === k).length]))};
+}
+function liveDaytradeRaw() {
   const m = S.live?.daytrade;
   if (m && m.items?.length) return m;
   const dt = S.rep.daytrade, w = dt.watch || dt.picks || [];
@@ -2223,7 +2313,7 @@ function renderDaytrade() {
   $("#dtBanner").hidden = false;
   $("#dtBanner").className = "callout " + (red ? "red" : v.key === "yellow" ? "amber" : "green");
   const head = red ? "今日大盤停做：下方判斷只供觀察與練習，不建議實際進場。" : v.key === "yellow" ? "今日大盤減量：只做最乾淨的一檔、部位減半。" : "今日大盤可做：照訊號進出，嚴守停損。";
-  $("#dtBanner").innerHTML = `<div class="envhead"><b>當沖環境 ${v.score ?? "—"}<small>／100</small></b><span>${esc(plain(v.label))}</span>${stampHTML("close")}</div><div style="margin:4px 0 6px">${head}</div>` +
+  $("#dtBanner").innerHTML = `<div class="envhead envx" data-envx role="button" tabindex="0"><b>當沖環境 ${v.score ?? "—"}<small>／100</small></b><span>${esc(plain(v.label))}</span>${stampHTML("close")}</div><div style="margin:4px 0 6px">${head}</div>` +
     (fx.length ? `<details class="envfx"${red ? " open" : ""}><summary>怎麼算的？（70 分以上可做、45～69 減量、45 以下停做）</summary><ul>${fx.map(f => `<li class="${f.on ? "on" : ""}"><span class="pts">${f.on ? f.pts : "✓"}</span><span><b>${esc(f.k)}</b><small>${esc(f.why || "")}</small></span></li>`).join("")}</ul><p class="note" style="margin:6px 0 0">依過去當沖紀錄回測調整；外資期貨淨空口數多為現貨避險，改看 5 日變化。詳見「勝率回測」。</p></details>`
       : (v.why || []).length ? `<div class="note">${esc(v.why.join("、"))}</div>` : "");
   const shown = m.items.filter(i => !S.dtF || i.status === S.dtF);
@@ -2318,7 +2408,7 @@ async function pollLive() {
       const qt = l.daytrade?.updated || l.updated;
       $("#liveStamp").textContent = (fresh ? "延遲報價 " : (l.daytrade?.phase?.label || "報價") + " ") + mdOf(qt) + " " + qt.slice(11, 16);
     }
-    if (!S.live || l.updated !== S.live.updated || S.live.rt) { S.live = l; rtApply(); if (RT.ok) rtStamp(); renderPortfolio(); renderDaytrade(); renderNews(); renderOverview(); applyStamps(); }
+    if (!S.live || l.updated !== S.live.updated || S.live.rt) { S.live = l; rtApply(); applyNewsRisk(); if (RT.ok) rtStamp(); renderPortfolio(); renderDaytrade(); renderNews(); renderOverview(); applyStamps(); }
   } catch {}
 }
 
@@ -2525,7 +2615,7 @@ function simSession(now = twNow()) {          // 這張單算哪一天的盤：�
   return {date: twDate(now), pre: false, start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes())};
 }
 function simCtx(code) {                       // 下單當下系統怎麼看（之後拿來檢討紀律）
-  const it = (S.live?.daytrade?.items || []).find(i => i.code === code);
+  const it = (S.live?.daytrade ? liveDaytrade().items : []).find(i => i.code === code);
   const env = S.rep?.market?.regime?.daytrade, q = RT.quotes[code] || S.live?.quotes?.[code];
   return {status: it?.status || null, label: it?.label || null, dist_vwap: it?.dist_vwap ?? null, env: env?.score ?? null, envKey: env?.key || null,
     price: q?.price ?? S.byCode[code]?.p ?? null, single_max: S.rep?.market?.regime?.level?.single_max ?? 20};
@@ -2738,6 +2828,7 @@ async function boot() {
   route();
   try { S.rep = await getJSON("data/report.json"); }
   catch { $("#basis").textContent = "讀不到資料：排程可能還沒跑過。"; return; }
+  applyNewsRisk();
   try { S.stocks = await getJSON("data/stocks.json"); S.byCode = Object.fromEntries(S.stocks.map(r => [r.c, r])); } catch {}
   const inds = [...new Set(S.stocks.map(r => r.i).filter(Boolean))].sort();
   $("#indSel").insertAdjacentHTML("beforeend", inds.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join(""));
