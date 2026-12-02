@@ -1432,7 +1432,7 @@ function clientHealth(h, d, price, market) {
   else if (!stop && pnl != null && pnl <= -15 && !etf) set("🔴", `虧損 ${pnl.toFixed(0)}% 且沒設停損：檢討是否認賠或降部位，別再攤平`);
   if (ma60 && price && price < ma60 && ma20Up === false && !etf) set("🔴", "破季線且月線下彎，逢反彈減碼");
   if (lev && ma20 && price && price < ma20) set("🔴", "槓桿 ETF 跌破月線：每日重設會放大虧損，不宜長抱，應停損或減碼");
-  else if (ma20 && price && price < ma20) set("🟡", "跌破月線，轉弱注意");
+  else if (ma20 && price && price < ma20 && !(ma60 && price < ma60 && ma20Up === false)) set("🟡", "跌破月線，轉弱注意");
   if (!stop && pnl != null && pnl <= -8 && pnl > -15 && !etf) set("🟡", `虧損 ${pnl.toFixed(0)}%、還沒設停損：先設停損`);
   if (pnl != null && pnl >= 20 && d?.sig?.trail_stop && price < d.sig.trail_stop) set("🟡", `獲利回吐：跌破移動停利 ${d.sig.trail_stop}，可分批落袋`);
   if (d?.fin?.eps != null && d.fin.eps < 0) set("🟡", `今年累計虧損（EPS ${d.fin.eps}），基本面轉差`);

@@ -6242,5 +6242,19 @@
   "note": "正常",
   "target": 343.35,
   "stopPrice": 304.11
+ },
+ {
+  "basis": "2026-12-02",
+  "entry_date": "2026-12-01",
+  "type": "綜合評分",
+  "code": "2254",
+  "name": "巨鎧精密-創",
+  "market": "上市",
+  "entry": 112.0,
+  "scored": false,
+  "status": "⏳ 等訊號",
+  "note": "正常",
+  "target": 117.6,
+  "stopPrice": 104.16
  }
 ]
