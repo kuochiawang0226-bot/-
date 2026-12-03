@@ -1288,7 +1288,7 @@ function nextUpdate() {
   if (d >= 1 && d <= 5) {
     if (hm < 480) return "今天 08:00";
     if (hm >= 810 && hm < 1000) return "今天 16:40";
-    if (hm >= 540 && hm < 810) return rtKey() ? "即時（每 30 秒）" : "約 " + fmt2(Math.ceil((hm + 1) / 5) * 5) + "（盤中每 5 分鐘）";
+    if (hm >= 540 && hm < 810) return rtKey() ? "即時（當沖 15 秒／大盤 30 秒／持股 60 秒）" : "約 " + fmt2(Math.ceil((hm + 1) / 5) * 5) + "（盤中每 5 分鐘）";
     if (hm < 540) return "09:00 開盤後";
   }
   return d === 5 || d === 6 ? "週一 08:00" : "明天 08:00";
@@ -2090,7 +2090,7 @@ function sheetPx(price, chg, q) {
   const tag = q?.src === "富果即時" ? `・即時 ${esc(withDate(q.time))}` : q ? `・延遲報價 ${esc(withDate(q.time))}` : `・${esc(mdOf(S.rep.basis))} 收盤`;
   return `<div class="p">${fmt(price, pxd(price))}</div><div class="num ${cls(chg)}" style="font-weight:600;white-space:nowrap">${arrow(chg)} ${pct(chg)}</div><small class="muted pxwhen">${tag.replace(/^・/, "")}</small>`;
 }
-/* 個股頁打開時：有富果金鑰就抓這檔的即時價，盤中開著每 30 秒跟著更新 */
+/* 個股頁打開時：有富果金鑰就抓這檔的即時價，盤中開著每 30 秒跟著更新（10 秒快取） */
 async function sheetLive(code) {
   if (!rtKey() || ["pre", "closed"].includes(rtPhase().key)) return;
   try {
@@ -2550,7 +2550,7 @@ async function pollLive() {
 
 
 /* ═══ 即時報價：富果行情 API（每人自己的免費金鑰，瀏覽器直接連證交所即時資料）═══
-   有金鑰：打開網站就抓，盤中每 30 秒更新持股、大盤、當沖判斷（當沖邏輯與雲端排程相同）。
+   有金鑰：打開網站就抓，當沖候選 15 秒、五檔與大盤 30 秒、持股 60 秒（當沖邏輯與雲端排程相同）。
    沒金鑰：沿用雲端排程資料（Yahoo，約晚 20 分鐘）。 */
 const RT = {quotes: {}, index: null, dt: null, book: {}, ok: 0, err: "", running: false, last: {}};
 /* 富果金鑰只放在記憶體（關閉或重新整理網頁就消失）。要長期保存，就加密存進自己的持股本，登入時才解密。 */
