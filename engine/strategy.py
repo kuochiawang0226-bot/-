@@ -272,7 +272,7 @@ def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) 
         if breaker_on or lt in ("watch", "cautious") or below50:
             status = "👀僅觀察"
         elif ok:
-            status = "🟢可分批"
+            status = "🟢條件符合"
         else:
             status = "⏳等回檔"
         entry_lo = t.get("ma5") or s["close"]
@@ -463,7 +463,7 @@ def composite_picks(stocks: dict, regime: dict, breaker_on: bool, n: int = 8) ->
         sig = entry_exit_signals(s)
         t = s["tech"]
         allow = not breaker_on and regime["longterm"]["key"] not in ("watch", "cautious")
-        action = ("🟢 可分批" if allow and sig["entry"] else "⏳ 等訊號" if allow else "👀 觀察")
+        action = ("🟢 條件符合" if allow and sig["entry"] else "⏳ 等待條件" if allow else "👀 觀察")
         atr_stop = s["close"] - 2 * t["atr"] if t.get("atr") else s["close"] * 0.93
         out.append({
             "code": s["code"], "name": s["name"], "market": s["market"], "industry": INDUSTRY.get(ind, ind),
@@ -538,7 +538,7 @@ def holding_health(h: dict, s: dict | None, total_value: float) -> dict:
     stop = h.get("stop_loss")
     light, why, short = "🟢", "站上月線、順勢", "續抱"
     if stop and price and price <= stop:
-        light, why, short = "🔴", f"已破停損 {stop:g}，建議依紀律處理", f"破停損{stop:g}，依紀律出"
+        light, why, short = "🔴", f"已破停損 {stop:g}（依自訂紀律）", f"破停損{stop:g}，依紀律出"
     elif t.get("ma60") and price and price < t["ma60"] and t.get("ma20_up") is False:
         light, why, short = "🔴", "破季線且持續走弱", "破季線走弱，逢彈減"
     elif t.get("ma5") and price and (price < t["ma5"] or (t.get("ma20") and price < t["ma20"])):

@@ -1,7 +1,7 @@
 """當沖盤中即時判斷（沿用 SKILL 當沖 v3 與「盤中確認」排版規則）。
 
 每檔候選用當日 1 分 K 算出：VWAP、開盤區間（前 15 分鐘高低）、量能進度、是否衝高回落，
-再給出 ✅可進 / 👀觀察 / ❌不適合，以及進場區、停損、停利與觸發價。只顯示在網站，不推 LINE。
+再給出 ✅訊號成立 / 👀觀察 / ❌條件不符，以及進場區、停損、停利與觸發價。只顯示在網站，不推 LINE。
 """
 from __future__ import annotations
 
@@ -119,9 +119,9 @@ def evaluate(cand: dict, bars: list[dict], prev_close: float | None, avg_vol: fl
         bad.append(f"已漲 {chg:.1f}%，追高風險大")
 
     if bad:
-        status, label = "no", "❌ 不適合"
+        status, label = "no", "❌ 條件不符"
     elif core_ok:
-        status, label = "go", "✅ 可進"
+        status, label = "go", "✅ 訊號成立"
     else:
         status, label = "watch", "👀 觀察"
     if t < dt.time(9, 15) and status == "go":
@@ -130,7 +130,7 @@ def evaluate(cand: dict, bars: list[dict], prev_close: float | None, avg_vol: fl
         status, label = "watch", "👀 13:00 後不新開倉"
     blocked = verdict.get("key") == "red"
     if blocked and status == "go":
-        label = "✅ 技術面可進｜但今日🔴停做"
+        label = "✅ 技術面訊號成立｜但今日大盤🔴停做"
 
     entry_lo, entry_hi = round(vwap, 2), round(vwap * 1.005, 2)
     ref = max(last, vwap) if status == "go" else entry_hi
