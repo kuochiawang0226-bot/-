@@ -161,6 +161,25 @@ def evaluate(cand: dict, bars: list[dict], prev_close: float | None, avg_vol: fl
     return out
 
 
+def go_history(cand: dict, bars: list[dict], prev_close, avg_vol, verdict: dict, cur: dict) -> dict:
+    """今天第一次「訊號成立」的時間與當時的停損／停利，以及目前這一段連續成立從幾點開始。
+    只重播已收完的 1 分 K（最後一根可能還在跑），與記分用的 replay_signal 同一套規則。"""
+    first, start = None, None
+    for k in range(16, len(bars)):
+        ev = evaluate(cand, bars[:k], prev_close, avg_vol, bars[k - 1]["t"], verdict)
+        if ev["status"] == "go":
+            first = first or {"time": ev["time"], "price": ev["price"], "stop": ev["levels"]["stop"], "tp1": ev["levels"]["tp1"]}
+            start = start or ev["time"]
+        else:
+            start = None
+    if cur.get("status") == "go":
+        start = start or cur.get("time")
+        first = first or {"time": cur.get("time"), "price": cur.get("price"), "stop": cur["levels"]["stop"], "tp1": cur["levels"]["tp1"]}
+    else:
+        start = None
+    return {"first": first, "since": start}
+
+
 def monitor(daytrade: dict, now: dt.datetime, avg_vols: dict, asof: dt.time | None = None) -> dict:
     """對觀察名單逐檔判斷。asof 用於回放（例如收盤後模擬 09:45 的狀態）。"""
     verdict = daytrade.get("verdict", {})
@@ -174,7 +193,11 @@ def monitor(daytrade: dict, now: dt.datetime, avg_vols: dict, asof: dt.time | No
             items.append({**c, "status": "nodata", "label": "⚪ 暫缺", "reasons": ["盤中資料暫時抓不到"], "checks": []})
             continue
         bars = [b for b in bars if b["t"].date() == now.date() and b["t"] <= eval_now.replace(second=59)]
-        items.append(evaluate(c, bars, prev or c.get("close"), avg_vols.get(c["code"]), eval_now, verdict))
+        pc, av = prev or c.get("close"), avg_vols.get(c["code"])
+        ev = evaluate(c, bars, pc, av, eval_now, verdict)
+        if bars:
+            ev["hist"] = go_history(c, bars, pc, av, verdict, ev)
+        items.append(ev)
     order = {"go": 0, "watch": 1, "wait": 2, "no": 3, "nodata": 4}
     items.sort(key=lambda x: (order.get(x["status"], 9), x.get("tier") != "主要候選"))
     ph = phase(eval_now)

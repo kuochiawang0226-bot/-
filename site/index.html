@@ -643,6 +643,9 @@ details.more[open]>summary{margin-bottom:12px}
 .cklist div{display:flex;align-items:center;gap:8px}
 .cklist .v{margin-left:auto;font-family:var(--f-num);color:var(--muted);font-size:.72rem;text-align:right}
 .reasons{margin:0;padding-left:18px;font-size:.84rem}
+.dthist{display:flex;flex-direction:column;gap:3px;margin:2px 0 8px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:.82rem;line-height:1.55;color:var(--muted)}
+.dthist b{color:var(--ink)}.dthist em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.dthist strong{margin-left:4px}
+.dthist.ok{flex-direction:row;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .reasons li{margin:2px 0}
 .dtchart{display:block;width:100%;height:84px;border-bottom:1px solid var(--line)}
 .dtfoot{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);font-family:var(--f-num)}
@@ -1461,11 +1464,14 @@ $$("[data-theme-toggle]").forEach(btn => btn.addEventListener("click", () => {
 }));
 /* 看盤模式（記在這台裝置） */
 function setPro(on) { const r = document.documentElement; if (on) r.dataset.pro = "1"; else delete r.dataset.pro; $("#proBtn").setAttribute("aria-pressed", String(!!on)); store.set("pro", !!on);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", on ? "#000000" : "#0f1a26"); }
+  syncBarColor(); }
+/* 手機瀏覽器頂端（狀態列那條）的顏色跟著標題列走，深色／淺色／看盤模式都一致 */
+function syncBarColor() { const c = getComputedStyle(document.documentElement).getPropertyValue("--surface-solid").trim(); if (c) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c); }
 if (store.get("pro")) setPro(true);
 $("#proBtn").addEventListener("click", () => setPro(!document.documentElement.dataset.pro));
 let _thT;
-function onTheme() { clearTimeout(_thT); _thT = setTimeout(() => { redrawCharts(); if ($("#sheet").open && S.kd) drawK(); }, 30); }
+syncBarColor();
+function onTheme() { clearTimeout(_thT); _thT = setTimeout(() => { syncBarColor(); redrawCharts(); if ($("#sheet").open && S.kd) drawK(); }, 30); }
 new MutationObserver(onTheme).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "data-pro", "class", "style"]});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
 
@@ -2737,6 +2743,15 @@ function riskHTML(i) {
     ${k.warn.map(w => `<div class="rwarn">${esc(w)}</div>`).join("")}
   </div>`;
 }
+/* 訊號是「進場條件」的即時快照，會隨每分鐘 K 線變動；已進場的人看的是當時的停損／停利，不是訊號有沒有退回 */
+function dtHist(i) {
+  const h = i.hist, f = h?.first; if (!f || !["go", "watch", "no"].includes(i.status)) return "";
+  if (i.status === "go" && h.since) return `<div class="dthist ok"><b>自 ${esc(h.since)} 起連續成立</b>${f.time !== h.since ? `<span>今天 ${esc(f.time)} 第一次成立，中間曾退回</span>` : ""}</div>`;
+  const p = i.price, hitStop = p != null && p <= f.stop;
+  return `<div class="dthist"><span><b>🕘 今天 ${esc(f.time)} 曾出現「訊號成立」</b>（當時 ${fmt(f.price, 2)}）</span>
+    <span>若當時已進場：照當時的停損 <em class="down">${fmt(f.stop, 2)}</em>、停利一 <em class="up">${fmt(f.tp1, 2)}</em> 管理；訊號退回「${i.status === "no" ? "條件不符" : "觀察"}」本身不是出場訊號。${hitStop ? `<strong class="down">現價已低於當時停損。</strong>` : ""}</span>
+    <span>還沒進場：以現在的狀態為準，不追。</span></div>`;
+}
 function dtCard(i, inSheet = false) {
   const st = ["go", "watch", "no"].includes(i.status) ? i.status : "wait";
   const lv = dtLevels(i).map(([k, v, raw, c]) => `<div><span>${k}</span><b class="${c || ""}">${raw ? esc(v) : fmt(v, 2)}</b></div>`).join("");
@@ -2748,7 +2763,7 @@ function dtCard(i, inSheet = false) {
     <div class="lv">${lv}</div>
     ${radarHTML(i)}${riskHTML(i)}
     ${i.checks?.length ? `<div class="cklist">${i.checks.map(c => `<div><span class="ck ${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span>${esc(c.k)}${c.bonus ? "（加分）" : ""}<span class="v">${esc(c.v || "")}</span></div>`).join("")}</div>` : ""}
-    <ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${dtHist(i)}<ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
     ${i.news ? `<div class="dtnews">${i.news.slice(0, 3).map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}｜${esc(n.title)}</a>`).join("")}</div>` : ""}
     ${i.price ? `<div class="dtfoot"><span>開 ${fmt(i.open, 2)}</span><span>高 ${fmt(i.high, 2)}</span><span>低 ${fmt(i.low, 2)}</span><span>量能 ${i.pace ?? "—"} 倍</span><span>1 張約 ${i.lot_cost_w} 萬・50 萬可買 ${i.lots} 張</span></div>` : ""}
   </article>`;
@@ -3046,6 +3061,21 @@ function evalDT(c, bars, pc, avgVol, now, verdict) {
     vwap: +vwap.toFixed(2), dist_vwap: +dv.toFixed(2), pace: pace ? +pace.toFixed(2) : null, streak, time: hm(bars[bars.length - 1].t), checks, reasons, levels, spark: sp, vspark: vsp,
     lot_cost_w: +(last * 1000 / 1e4).toFixed(1), lots: Math.floor(500000 / (last * 1000)) || 0, live: true};
 }
+/* 今天第一次「訊號成立」與目前這段連續成立的起點（與 engine/intraday.py go_history 相同）。
+   只重播已收完的 1 分 K，逐筆累積、不重算；換日或資料變短就重來。 */
+const GO_MEMO = {};
+function goHist(c, bars, av, cur, today) {
+  let m = GO_MEMO[c.code];
+  if (!m || m.day !== today || bars.length - 1 < m.upto) m = GO_MEMO[c.code] = {day: today, upto: 15, first: null, start: null};
+  for (let k = m.upto + 1; k < bars.length; k++) {
+    const ev = evalDT(c, bars.slice(0, k), c.close, av, bars[k - 1].t, S.rep.daytrade.verdict);
+    if (ev.status === "go") { m.first = m.first || {time: ev.time, price: ev.price, stop: ev.levels.stop, tp1: ev.levels.tp1}; m.start = m.start || ev.time; }
+    else m.start = null;
+    m.upto = k;
+  }
+  if (cur.status !== "go") return {first: m.first, since: null};
+  return {first: m.first || {time: cur.time, price: cur.price, stop: cur.levels.stop, tp1: cur.levels.tp1}, since: m.start || cur.time};
+}
 function fgBars(j) {
   const off = (new Date().getTimezoneOffset() + 480) * 60000, u = fgUnit(j);
   return (j.data || []).map(b => { const t = new Date(new Date(b.date).getTime() + off); return {t, m: t.getHours() * 60 + t.getMinutes(), o: +b.open, h: +b.high, l: +b.low, c: +b.close, v: (+b.volume || 0) * u}; }).sort((a, b) => a.t - b.t);
@@ -3101,7 +3131,8 @@ async function rtDaytrade(today, ph) {         // 1 分 K 與當沖判斷：15 �
   const items = [];
   await ensureO5(rtCands().map(c => c.code));
   for (const c of rtCands()) {
-    try { const bars = wsOn(c.code, "candles") && WS.bars[c.code]?.length ? WS.bars[c.code] : fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)); items.push(radarEnrich(evalDT(c, bars, c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict), bars, c)); }
+    try { const bars = wsOn(c.code, "candles") && WS.bars[c.code]?.length ? WS.bars[c.code] : fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)), av = await avgVolOf(c.code);
+      const ev = evalDT(c, bars, c.close, av, twNow(), S.rep.daytrade.verdict); ev.hist = goHist(c, bars, av, ev, today); items.push(radarEnrich(ev, bars, c)); }
     catch (e) { if (e.auth) throw e; items.push({...c, prev_close: c.close, status: "nodata", label: "⚪ 暫缺", reasons: ["即時資料暫時抓不到"], checks: []}); }
   }
   const order = {go: 0, watch: 1, wait: 2, no: 3, nodata: 4};
