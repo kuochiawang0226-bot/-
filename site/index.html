@@ -157,12 +157,12 @@ main{padding-block:20px 64px;max-width:1320px;width:100%}
 /* ── 名詞解釋 ── */
 .term{display:inline!important;flex-direction:initial!important;padding:0!important;margin:0!important;border:0!important;border-bottom:1.5px dotted color-mix(in srgb,var(--accent) 70%,transparent)!important;font:inherit!important;color:inherit!important;cursor:help;border-radius:2px}
 .term:hover,.term:focus-visible{background:var(--accent-soft);outline:none}
-.gloss{position:fixed;z-index:70;max-width:min(340px,calc(100vw - 32px));background:var(--surface-solid);color:var(--ink);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow-lg);padding:14px 16px 12px;font-size:.88rem;line-height:1.6}
+.gloss{position:fixed;z-index:70;max-width:min(340px,calc(100vw - 32px));background:var(--surface-solid);color:var(--ink);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow-lg);padding:14px 16px 12px;font-size:.88rem;line-height:1.6;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
 .gloss h4{margin:0 0 4px;font-family:var(--f-head);font-size:1.05rem;color:var(--accent)}
 .gloss p{margin:0 0 6px}
 .gloss .eg{font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:6px 8px;margin:0}
 .gloss .x{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px}
-@media (max-width:900px){.gloss{left:12px!important;right:12px;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:none}}
+@media (max-width:900px){.gloss{left:12px!important;right:12px;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:none;max-height:calc(100dvh - 140px - env(safe-area-inset-bottom,0px))}}
 .dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
 .dict div{padding:10px 12px;border-radius:12px;background:var(--surface-2)}
 .dict b{display:block;font-family:var(--f-head);color:var(--accent)}
@@ -248,41 +248,71 @@ body.simmode main.wrap{background:repeating-linear-gradient(135deg,transparent 0
 .keepopt small{display:block;color:var(--muted);font-size:.74rem}
 .legal{font-size:11.5px;line-height:1.55;color:var(--faint);margin:12px 2px 0;letter-spacing:.01em;font-weight:400}
 .foot.legal{font-size:11px;border-top:1px solid var(--line);padding-block:18px;margin-top:24px}
-dialog.review{width:min(860px,calc(100vw - 20px));max-height:calc(100dvh - 28px);border:1px solid var(--line-2);border-radius:18px;padding:0;background:var(--surface-solid);color:var(--ink);box-shadow:var(--shadow-lg);overflow:auto}
-dialog.review::backdrop{background:rgba(8,14,22,.6);backdrop-filter:blur(3px)}
-.rv-in{padding:16px 18px 14px}
-.rv-priv{display:flex;gap:8px;align-items:flex-start;background:var(--down-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--down) 35%,transparent);border-radius:12px;padding:8px 12px;font-size:.8rem;line-height:1.5;margin-bottom:12px}
-.rv-priv .i{width:16px;height:16px;flex:none;margin-top:2px;color:var(--down)}
-.rv-priv b{color:var(--down)}
-.rv-head{display:flex;align-items:baseline;gap:8px}.rv-head h2{font-size:1.08rem;margin:0 0 6px}
-.rv-rep{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;line-height:1.5}.rv-rep input{width:auto;margin-top:3px;flex:none}
-.rv-table select{min-width:108px}.rv-foot .btn{white-space:nowrap}
-.rv-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-.rv-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.84rem}
-.rv-table th{position:sticky;top:0;background:var(--surface-2);font-size:.72rem;color:var(--muted);font-weight:700;text-align:right;padding:7px 8px;white-space:nowrap}
-.rv-table th.l,.rv-table td.l{text-align:left}
-.rv-table td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top;text-align:right}
-.rv-table input,.rv-table select{font:inherit;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);text-align:inherit;width:100%}
-.rv-table input.bad{border-color:var(--warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
-.rv-table .why{display:block;font-size:.68rem;color:var(--warn);margin-top:3px;white-space:normal;text-align:left;line-height:1.35}
-.rv-table .sub{display:block;font-size:.68rem;color:var(--faint);margin-top:3px}
-.rv-table .del{border:0;background:none;color:var(--faint);cursor:pointer;font-size:1.05rem;padding:6px}
-.rv-table .del:hover{color:var(--up)}
-.rv-foot{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+dialog.review{padding:0;border:0;background:transparent;color:var(--ink);max-width:none;max-height:none;overflow:visible}
+dialog.review::backdrop{background:rgba(6,10,16,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.rv{display:flex;flex-direction:column;width:min(540px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));background:var(--surface-solid);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
+.rv-hd{position:relative;padding:16px 52px 10px 20px;border-bottom:1px solid var(--line)}
+.rv-grab{display:none}
+.rv-tt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-tt h2{margin:0;font-size:1.12rem;letter-spacing:.01em}
+.rv-chip{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--down-soft);color:var(--down);white-space:nowrap}
+.rv-chip.warn{background:var(--warn-soft);color:var(--warn)}
+.rv-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.rv-x .i{width:16px;height:16px}
+.rv-priv{display:flex;align-items:center;gap:5px;margin:6px 0 0;font-size:.7rem;color:var(--faint)}
+.rv-priv .i{width:12px;height:12px}
+.rv-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 12px 10px}
+.rv-msg{margin:6px 8px 8px;font-size:.78rem;color:var(--warn);line-height:1.5}
+.rv-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rv-row{border-radius:14px;transition:background .15s}
+.rv-row.open{background:var(--surface-2)}
+.rv-row.bad:not(.open){background:var(--warn-soft)}
+.rv-s{display:grid;grid-template-columns:22px minmax(0,1fr) auto 14px;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:11px 10px;cursor:pointer;border-radius:14px}
+.rv-s:hover{background:var(--surface-2)}
+.rv-st{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;background:var(--down-soft);color:var(--down)}
+.rv-row.bad .rv-st{background:var(--warn);color:#fff}
+.rv-nm{min-width:0}.rv-nm b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-nm small,.rv-q small{display:block;font-size:.72rem;color:var(--faint);margin-top:1px}
+.rv-q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rv-q b{font-size:.92rem}
+.rv-tag{display:inline-block;font-size:.62rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:var(--accent-soft);color:var(--accent)}
+.rv-tag.sell{background:var(--down-soft);color:var(--down)}.rv-tag.buy{background:var(--up-soft);color:var(--up)}
+.rv-cv{color:var(--faint);transition:transform .2s;font-size:.9rem}.rv-row.open .rv-cv{transform:rotate(90deg)}
+.rv-ed{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;padding:2px 12px 14px 42px}
+.rv-ed label{display:grid;gap:4px;font-size:.7rem;color:var(--muted);min-width:0}
+.rv-ed input,.rv-ed select{font:inherit;font-size:.92rem;font-variant-numeric:tabular-nums;padding:9px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-solid);color:var(--ink);width:100%;min-width:0}
+.rv-ed input.bad{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 30%,transparent)}
+.rv-ed .why{font-size:.68rem;color:var(--warn);line-height:1.35}
+.rv-ed .sub{font-size:.68rem;color:var(--faint)}
+.rv-edf{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.rv-del{border:0;background:none;color:var(--up);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;padding:4px 0}
+.rv-add{display:block;width:calc(100% - 16px);margin:8px auto 2px;padding:11px;border:1px dashed var(--line-2);border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.rv-ft{border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:12px;background:var(--surface-solid)}
+.rv-sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.86rem;font-weight:700}
+.rv-sw input{position:absolute;opacity:0;pointer-events:none}
+.rv-sw .sw{flex:none;width:40px;height:24px;border-radius:999px;background:var(--line-2);position:relative;transition:background .2s}
+.rv-sw .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.rv-sw input:checked+.sw{background:var(--accent)}.rv-sw input:checked+.sw::after{transform:translateX(16px)}
+.rv-sw input:focus-visible+.sw{outline:2px solid var(--accent);outline-offset:2px}
+.rv-swt small{display:block;font-size:.7rem;font-weight:400;color:var(--faint);margin-top:1px}
+.rv-btns{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.rv-btns .btn{justify-content:center;padding:12px 18px;font-size:.92rem;border-radius:12px}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+dialog.review[open] .rv{animation:rvIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes rvIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media (max-width:600px){
-  .rv-in{padding:14px 12px 12px}.rv-wrap{border:0;overflow:visible}
-  .rv-table thead{display:none}
-  .rv-table tbody{display:grid;gap:10px}
-  .rv-table tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-  .rv-table td{border:0;padding:0;text-align:left;min-width:0}
-  .rv-table td::before{content:attr(data-l);display:block;font-size:.66rem;color:var(--faint);margin-bottom:3px}
-  .rv-table td:nth-child(1){grid-column:1/-1;grid-row:3}.rv-table td:nth-child(1)::before{display:none}
-  .rv-table td:nth-child(2){grid-column:1/3;grid-row:1}.rv-table td:nth-child(3){grid-column:3/6;grid-row:1}.rv-table td:nth-child(7){grid-column:6/7;grid-row:1;text-align:right;align-self:end}
-  .rv-table td:nth-child(4){grid-column:1/3;grid-row:2}.rv-table td:nth-child(5){grid-column:3/5;grid-row:2}.rv-table td:nth-child(6){grid-column:5/7;grid-row:2}
-  .rv-table input,.rv-table select{min-width:0!important;text-align:left}
-  .rv-table select{font-size:.78rem;padding:5px 8px;color:var(--muted)}
-  .rv-foot .btn.primary{flex:1 1 100%;justify-content:center;order:3}
+  dialog.review{margin:auto 0 0;width:100%}
+  .rv{width:100vw;max-height:calc(100dvh - 40px);border-radius:22px 22px 0 0;border-bottom:0}
+  .rv-grab{display:block;width:38px;height:5px;border-radius:99px;background:var(--line-2);margin:-6px auto 10px}
+  .rv-hd{padding:14px 52px 10px 18px}
+  .rv-x{top:18px}
+  .rv-ed{padding:2px 10px 14px 10px}
+  dialog.review[open] .rv{animation:rvUp .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rvUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 }
+@media (prefers-reduced-motion:reduce){dialog.review[open] .rv{animation:none}}
+/* 彈窗開著時背景不跟著捲 */
+html.locked{overscroll-behavior:none}
+dialog{overscroll-behavior:contain}
 dialog.consent{max-width:min(460px,calc(100vw - 32px));border:1px solid var(--line-2);border-radius:18px;padding:22px 22px 18px;background:var(--surface-solid);color:var(--ink);box-shadow:var(--shadow-lg)}
 dialog.consent::backdrop{background:rgba(8,14,22,.55);backdrop-filter:blur(3px)}
 dialog.consent h2{font-size:1.1rem;margin:0 0 10px}
@@ -1024,17 +1054,22 @@ canvas{max-width:100%}
 </div>
 
 <dialog class="review" id="ocrReview" aria-labelledby="rvT">
-  <div class="rv-in">
-    <div class="rv-priv"><svg class="i"><use href="#i-lock"/></svg><span><b>本機離線辨識，截圖不會上傳伺服器</b>　圖片只在這台裝置的瀏覽器裡處理（首次使用會下載辨識字庫，之後可離線）。</span></div>
-    <div class="rv-head"><h2 id="rvT">辨識結果核對表</h2><span class="spacer"></span><span class="note num" id="rvSum"></span></div>
-    <p class="note" id="rvMsg" style="margin:0 0 8px"></p>
-    <label class="note rv-rep"><input type="checkbox" id="replaceAll"><span>用這份<b>整份取代</b>全部持股（沒列到的股票會從持股移除；原本設的停損、目標會保留）</span></label>
-    <div class="rv-wrap"><table class="rv-table" id="parsedTable"></table></div>
-    <div class="rv-foot">
-      <button class="btn" type="button" id="rvAdd">＋ 新增一列</button><span class="spacer"></span>
-      <button class="btn" type="button" id="cancelBtn">取消</button><button class="btn primary" type="button" id="applyBtn">確認匯入持股</button>
+  <div class="rv">
+    <header class="rv-hd">
+      <span class="rv-grab" aria-hidden="true"></span>
+      <div class="rv-tt"><h2 id="rvT">確認持股</h2><span class="rv-chip" id="rvSum"></span></div>
+      <button class="rv-x" type="button" id="rvX" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button>
+      <p class="rv-priv"><svg class="i"><use href="#i-lock"/></svg>本機離線辨識，截圖不會上傳伺服器</p>
+    </header>
+    <div class="rv-body" id="rvBody">
+      <p class="rv-msg" id="rvMsg" hidden></p>
+      <ul class="rv-list" id="rvList"></ul>
+      <button class="rv-add" type="button" id="rvAdd">＋ 手動新增一檔</button>
     </div>
-    <p class="legal" style="margin:8px 0 0">外框標橘色的欄位是系統不確定的地方，滑過或點一下可看原因；代號改了名稱會自動帶出，名稱改了也會自動找代號。</p>
+    <footer class="rv-ft">
+      <label class="rv-sw"><input type="checkbox" id="replaceAll" role="switch"><span class="sw" aria-hidden="true"></span><span class="rv-swt">整份取代目前持股<small id="rvRepHint"></small></span></label>
+      <div class="rv-btns"><button class="btn ghost" type="button" id="cancelBtn">取消</button><button class="btn primary" type="button" id="applyBtn">確認匯入</button></div>
+    </footer>
   </div>
 </dialog>
 <dialog class="consent" id="consent" aria-labelledby="consentT">
@@ -1078,7 +1113,18 @@ const store = {
   set(k, v) { try { localStorage.setItem("tsg." + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem("tsg." + k); } catch {} }
 };
-function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3200); }
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; (document.querySelector("dialog[open]") || document.body).append(t); setTimeout(() => t.remove(), 3200); }   // 彈窗開著時提示要放在彈窗裡，否則會被蓋住
+const scrollLock = (() => {
+  let y = 0, on = false;
+  const sync = () => {
+    const want = !!document.querySelector("dialog[open]"), b = document.body.style;
+    if (want === on) return; on = want;
+    if (want) { y = scrollY; Object.assign(b, {position: "fixed", top: `-${y}px`, left: "0", right: "0", width: "100%"}); document.documentElement.classList.add("locked"); }
+    else { Object.assign(b, {position: "", top: "", left: "", right: "", width: ""}); document.documentElement.classList.remove("locked"); scrollTo({top: y, behavior: "instant"}); }
+  };
+  new MutationObserver(sync).observe(document.body, {attributes: true, attributeFilter: ["open"], subtree: true});
+  return {sync};
+})();
 async function getJSON(p) { const r = await fetch(p, {cache: "no-store"}); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }
 let _sid = 0;
 function spark(arr, w = 120, h = 40) {
@@ -1214,6 +1260,7 @@ document.addEventListener("click", e => {
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") gloss.hidden = true; if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("term")) { e.preventDefault(); showGloss(e.target); } });
 addEventListener("scroll", () => { if (!gloss.hidden && innerWidth > 900) gloss.hidden = true; }, {passive: true});
+addEventListener("hashchange", () => { gloss.hidden = true; });          // 換頁就收起說明，免得蓋住新頁面
 /* ── 當沖環境：疊上「重大新聞」因子（新聞每次更新就重算），並可點擊看說明 ── */
 const NEWS_STRONG = /戰爭爆發|開戰|宣戰|飛彈(攻擊|襲擊|試射)|空襲|強震|規模\s?[6-9](\.\d)?\s?(級)?地震|停市|暫停交易|熔斷機制|恐攻|政變|戒嚴|主權違約/;
 const NEWS_DROP = /(台股|加權指數|美股|道瓊|那斯達克|費半|日股|韓股|亞股|全球股市)[^，。、|｜]{0,6}(重挫|暴跌|崩跌|大跌|閃崩|血洗)/;
@@ -2257,75 +2304,100 @@ function rowIssues(r) {
   if (r.chk === false && !w.shares && !w.buy_price) w.buy_price = "股數 × 均價和截圖上的投資成本對不上，請核對";
   return w;
 }
+const rvNum = v => v == null || v === "" ? "—" : fmt(+v, String(v).includes(".") ? Math.min(2, String(v).split(".")[1].length) : 0);
 function rvRow(r, i) {
-  const w = rowIssues(r), bad = f => w[f] ? ` class="bad" title="${esc(w[f])}"` : "", why = f => w[f] ? `<span class="why">${esc(w[f])}</span>` : "";
-  const lots = r.shares > 0 ? (r.shares % 1000 ? `${fmt(r.shares / 1000, 3).replace(/\.?0+$/, "")} 張（含零股）` : `${fmt(r.shares / 1000)} 張`) : "";
-  return `<tr data-row="${i}">
-    <td class="l"><select data-i="${i}" data-f="mode" aria-label="動作"><option value="set"${r.mode === "set" ? " selected" : ""}>設定持股</option><option value="buy"${r.mode === "buy" ? " selected" : ""}>買進(加碼)</option><option value="sell"${r.mode === "sell" ? " selected" : ""}>賣出</option></select></td>
-    <td class="l" data-l="代號"><input data-i="${i}" data-f="stock_id" value="${esc(r.stock_id)}" style="min-width:76px" inputmode="text" autocapitalize="characters" aria-label="代號"${bad("stock_id")}>${why("stock_id")}</td>
-    <td class="l" data-l="名稱"><input data-i="${i}" data-f="stock_name" value="${esc(r.stock_name)}" style="min-width:110px" aria-label="名稱"${bad("stock_name")}>${why("stock_name")}</td>
-    <td data-l="股數"><input data-i="${i}" data-f="shares" value="${esc(r.shares ?? "")}" style="min-width:84px" inputmode="numeric" aria-label="股數"${bad("shares")}><span class="sub" data-lots="${i}">${lots}</span>${why("shares")}</td>
-    <td data-l="成本均價"><input data-i="${i}" data-f="buy_price" value="${esc(r.buy_price ?? "")}" style="min-width:80px" inputmode="decimal" aria-label="成本均價"${bad("buy_price")}>${why("buy_price")}</td>
-    <td data-l="停損（選填）"><input data-i="${i}" data-f="stop_loss" value="${esc(r.stop_loss ?? "")}" style="min-width:70px" inputmode="decimal" aria-label="停損"></td>
-    <td><button class="del" type="button" data-del="${i}" aria-label="刪除這列" title="刪除這列">✕</button></td></tr>`;
+  const w = rowIssues(r), bad = Object.keys(w).length > 0, open = r._open || (bad && r._open !== false);
+  const lots = r.shares > 0 ? (r.shares % 1000 ? `${fmt(r.shares / 1000, 3).replace(/\.?0+$/, "")} 張` : `${fmt(r.shares / 1000)} 張`) : "";
+  const held = (S.holdings || []).some(h => h.stock_id === r.stock_id && h.shares > 0);
+  const tag = r.mode === "sell" ? `<span class="rv-tag sell">賣出</span>` : r.mode === "buy" ? `<span class="rv-tag buy">買進</span>` : !held && r.stock_id && pending.some(x => (S.holdings || []).some(h => h.stock_id === x.stock_id && h.shares > 0)) ? `<span class="rv-tag">新</span>` : "";   // 清單裡有舊有新時才標「新」，全是新的就不吵
+  const f = (k, label, extra = "", tail = "") => `<label>${label}<input data-i="${i}" data-f="${k}" value="${esc(r[k] ?? "")}"${w[k] ? ' class="bad"' : ""} ${extra}>${w[k] ? `<span class="why">${esc(w[k])}</span>` : tail}</label>`;
+  return `<li class="rv-row${bad ? " bad" : ""}${open ? " open" : ""}" data-row="${i}">
+    <button class="rv-s" type="button" data-tog="${i}" aria-expanded="${open}">
+      <span class="rv-st">${bad ? "!" : "✓"}</span>
+      <span class="rv-nm"><b>${esc(r.stock_name || "未知股票")}${tag}</b><small>${esc(r.stock_id || "缺代號")}</small></span>
+      <span class="rv-q"><b>${rvNum(r.shares)} 股</b><small>均價 ${rvNum(r.buy_price)}</small></span>
+      <span class="rv-cv" aria-hidden="true">›</span>
+    </button>
+    ${open ? `<div class="rv-ed">
+      ${f("stock_id", "代號", 'inputmode="text" autocapitalize="characters" autocomplete="off"')}
+      ${f("stock_name", "名稱", 'autocomplete="off"')}
+      ${f("shares", "股數", 'inputmode="numeric"', `<span class="sub" data-lots="${i}">${lots}</span>`)}
+      ${f("buy_price", r.mode === "sell" ? "賣出價" : "成本均價", 'inputmode="decimal"')}
+      ${f("stop_loss", "停損（選填）", 'inputmode="decimal"')}
+      <label>動作<select data-i="${i}" data-f="mode"><option value="set"${r.mode === "set" ? " selected" : ""}>設定持股</option><option value="buy"${r.mode === "buy" ? " selected" : ""}>買進（加碼）</option><option value="sell"${r.mode === "sell" ? " selected" : ""}>賣出</option></select></label>
+      <div class="rv-edf"><span class="sub">${bad ? "請修正橘框欄位" : "已通過檢查"}</span><button class="rv-del" type="button" data-del="${i}">刪除這檔</button></div>
+    </div>` : ""}
+  </li>`;
 }
 function rvSummary() {
-  const n = pending.length, bad = pending.filter(r => Object.keys(rowIssues(r)).length).length;
-  $("#rvSum").innerHTML = `${n} 列｜${bad ? `<span style="color:var(--warn);font-weight:700">${bad} 列待確認</span>` : `<span style="color:var(--down);font-weight:700">全部通過檢查</span>`}`;
+  const n = pending.length, bad = pending.filter(r => Object.keys(rowIssues(r)).length).length, chip = $("#rvSum");
+  chip.textContent = bad ? `${bad} 檔待確認` : `${n} 檔・全部通過檢查`; chip.classList.toggle("warn", !!bad);
+  const keep = new Set(pending.map(r => r.stock_id)), gone = (S.holdings || []).filter(h => h.shares > 0 && !keep.has(h.stock_id));
+  $("#rvRepHint").textContent = $("#replaceAll").checked ? (gone.length ? `會移除：${gone.slice(0, 3).map(h => h.stock_name || h.stock_id).join("、")}${gone.length > 3 ? ` 等 ${gone.length} 檔` : ""}` : "目前持股都在清單上，只更新股數與成本") : "關閉：只新增或更新清單上的股票";
+  $("#applyBtn").textContent = `確認匯入 ${n} 檔`;
 }
-function renderReview() {
-  $("#parsedTable").innerHTML = `<thead><tr><th class="l">動作</th><th class="l">代號</th><th class="l">名稱</th><th>股數</th><th>成本均價</th><th>停損</th><th></th></tr></thead><tbody>${pending.map(rvRow).join("")}</tbody>`;
-  rvSummary();
-}
+function renderReview() { $("#rvList").innerHTML = pending.map(rvRow).join(""); rvSummary(); }
 function showParsed(rows, src, msg = "") {
   pending = rows;
   if (!rows.length) { toast("沒有解析到持股，請檢查格式或改用手動輸入"); return; }
-  $("#rvMsg").textContent = msg || `${src}解析出 ${rows.length} 筆，請核對後按「確認匯入持股」。`;
-  renderReview(); const d = $("#ocrReview"); if (!d.open) d.showModal();
+  const m = $("#rvMsg"), bad = rows.filter(r => Object.keys(rowIssues(r)).length).length;
+  m.textContent = bad ? `有 ${bad} 檔需要您看一下（已自動展開）` : /一般版面/.test(msg) ? "這張圖沒有表格格線，數字請再對一下" : "";
+  m.hidden = !m.textContent;
+  const d = $("#ocrReview"); if (!d.open) d.showModal();
+  renderReview(); $("#rvBody").scrollTop = 0;
 }
-// 改一格只更新那一列（游標不會跳走）；代號改了自動帶名稱、名稱改了自動找代號
+// 改一格只更新那一檔（游標不會跳走）；代號改了自動帶名稱、名稱改了自動找代號
 let rvBusy = false, rvAgain = null;
 function rvRefreshRow(i) {
-  if (rvBusy) { rvAgain = i; return; }          // 換掉一列時焦點離開會再觸發 change：等這次換完再補一次
-  const tr = $(`#parsedTable tr[data-row="${i}"]`); if (!tr) return;
-  rvBusy = true; try { rvSwap(tr, i); } finally { rvBusy = false; }
+  if (rvBusy) { rvAgain = i; return; }
+  const li = $(`#rvList li[data-row="${i}"]`); if (!li) return;
+  rvBusy = true;
+  try {
+    const focus = document.activeElement?.dataset?.f, pos = document.activeElement?.selectionStart;
+    pending[i]._open = true; li.outerHTML = rvRow(pending[i], i);
+    if (focus) { const el = $(`#rvList [data-i="${i}"][data-f="${focus}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
+  } finally { rvBusy = false; }
+  rvSummary();
   if (rvAgain != null) { const j = rvAgain; rvAgain = null; rvRefreshRow(j); }
 }
-function rvSwap(tr, i) {
-  const focus = document.activeElement?.dataset?.f, pos = document.activeElement?.selectionStart;
-  tr.outerHTML = rvRow(pending[i], i);
-  if (focus) { const el = $(`#parsedTable [data-i="${i}"][data-f="${focus}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
-  rvSummary();
-}
-$("#parsedTable").addEventListener("input", e => {
+$("#rvList").addEventListener("input", e => {
   const i = e.target.dataset.i, f = e.target.dataset.f; if (i == null) return; const r = pending[i]; let v = e.target.value;
-  if (f === "stock_id") { v = fixCode(v.trim().toUpperCase()) || v.trim().toUpperCase(); r.stock_id = v; if (S.byCode[v]) { r.stock_name = S.byCode[v].n.replace(/\*/g, ""); const nm = $(`#parsedTable [data-i="${i}"][data-f="stock_name"]`); if (nm) nm.value = r.stock_name; } }
-  else if (f === "stock_name") r.stock_name = v.trim();
+  if (f === "stock_id") { v = fixCode(v.trim().toUpperCase()) || v.trim().toUpperCase(); r.stock_id = v; if (S.byCode[v]) r.stock_name = S.byCode[v].n.replace(/\*/g, ""); }
+  else if (f === "stock_name") { r.stock_name = v.trim(); delete r.chk; rvSummary(); return; }
   else if (f === "mode") r.mode = v;
   else r[f] = v === "" ? null : Number(v.replace(/,/g, ""));
-  delete r.chk;
-  if (f !== "stock_name") rvRefreshRow(i); else rvSummary();
+  delete r.chk; rvRefreshRow(i);
 });
-$("#parsedTable").addEventListener("change", e => {
+$("#rvList").addEventListener("change", e => {
   const i = e.target.dataset.i; if (e.target.dataset.f !== "stock_name" || i == null) return; const r = pending[i];
   const hit = r.stock_name.length >= 2 ? pickName(r.stock_name.replace(/\s/g, "").replace(/臺/g, "台"), "") : null;
   if (hit && hit.c !== r.stock_id) { r.stock_id = hit.c; r.stock_name = S.byCode[hit.c]?.n.replace(/\*/g, "") || hit.n; }
   rvRefreshRow(i);
 });
-$("#parsedTable").addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (d) { pending.splice(+d.dataset.del, 1); if (pending.length) renderReview(); else $("#ocrReview").close(); } });
-$("#rvAdd").addEventListener("click", () => { pending.push({mode: "set", stock_id: "", stock_name: "", shares: null, buy_price: null, stop_loss: null, target_price: null}); renderReview(); $(`#parsedTable [data-i="${pending.length - 1}"][data-f="stock_id"]`)?.focus(); });
+$("#rvList").addEventListener("click", e => {
+  const d = e.target.closest("[data-del]");
+  if (d) { pending.splice(+d.dataset.del, 1); if (pending.length) renderReview(); else $("#ocrReview").close(); return; }
+  const t = e.target.closest("[data-tog]");
+  if (t) { const r = pending[+t.dataset.tog], open = t.getAttribute("aria-expanded") === "true"; r._open = !open; const li = t.closest("li"); li.outerHTML = rvRow(r, +t.dataset.tog); }
+});
+$("#rvAdd").addEventListener("click", () => {
+  pending.push({mode: "set", stock_id: "", stock_name: "", shares: null, buy_price: null, stop_loss: null, target_price: null, _open: true}); renderReview();
+  const el = $(`#rvList [data-i="${pending.length - 1}"][data-f="stock_id"]`); el?.scrollIntoView({block: "center"}); el?.focus();
+});
+$("#rvX").addEventListener("click", () => $("#ocrReview").close());
+$("#replaceAll").addEventListener("change", renderReview);
 $("#ocrReview").addEventListener("close", () => { pending = []; });
-$("#parseBtn").addEventListener("click", () => { showParsed(parseText($("#hText").value), "文字"); $("#replaceAll").checked = false; });
+$("#parseBtn").addEventListener("click", () => { $("#replaceAll").checked = false; showParsed(parseText($("#hText").value), "文字"); });
 $("#cancelBtn").addEventListener("click", () => $("#ocrReview").close());
 $("#applyBtn").addEventListener("click", () => {
   const fatal = pending.filter(r => { const w = rowIssues(r); return w.stock_id && w.stock_id !== "股票清單查無此代號" || w.shares && r.mode !== "sell"; });
-  if (fatal.length) { toast(`還有 ${fatal.length} 列缺代號或股數不正確，請修正或按 ✕ 刪除`); const i = pending.indexOf(fatal[0]); $(`#parsedTable tr[data-row="${i}"] input.bad`)?.focus(); return; }
+  if (fatal.length) { toast(`還有 ${fatal.length} 檔缺代號或股數不正確，請修正或刪除`); fatal.forEach(r => r._open = true); renderReview(); const i = pending.indexOf(fatal[0]); const el = $(`#rvList li[data-row="${i}"] input.bad`); el?.scrollIntoView({block: "center"}); el?.focus(); return; }
   if ($("#replaceAll").checked) {                 // 整份取代：保留原本設定的停損、目標、類型
     const old = Object.fromEntries((S.holdings || []).map(h => [h.stock_id, h]));
-    S.holdings = pending.filter(r => r.mode !== "sell" && r.shares > 0 && r.stock_id).map(({mode, chk, ...h}) => ({lot_type: "現股", ...(old[h.stock_id] || {}), ...Object.fromEntries(Object.entries(h).filter(([, v]) => v != null && v !== "")), stock_name: h.stock_name || S.byCode[h.stock_id]?.n || h.stock_id}));
+    S.holdings = pending.filter(r => r.mode !== "sell" && r.shares > 0 && r.stock_id).map(({mode, chk, _open, ...h}) => ({lot_type: "現股", ...(old[h.stock_id] || {}), ...Object.fromEntries(Object.entries(h).filter(([, v]) => v != null && v !== "")), stock_name: h.stock_name || S.byCode[h.stock_id]?.n || h.stock_id}));
     saveLocal(); const n = S.holdings.length; $("#ocrReview").close(); renderPortfolio(); renderOverview(); toast(`已整份換成 ${n} 檔持股並加密儲存`); return;
   }
-  pending.filter(r => r.stock_id).forEach(r => { const {mode, chk, ...h} = r; if (!h.stock_name) h.stock_name = S.byCode[h.stock_id]?.n || h.stock_id; upsert(h, mode); });
+  pending.filter(r => r.stock_id).forEach(r => { const {mode, chk, _open, ...h} = r; if (!h.stock_name) h.stock_name = S.byCode[h.stock_id]?.n || h.stock_id; upsert(h, mode); });
   saveLocal(); $("#ocrReview").close(); renderPortfolio(); renderOverview(); toast("已匯入並加密儲存");
 });
 async function readShot(file) {
@@ -2338,7 +2410,7 @@ async function readShot(file) {
       const bad = grid.filter(r => !r.chk).length, noid = grid.filter(r => !r.stock_id).length;
       $("#hText").value = grid.filter(r => r.stock_id).map(r => `${r.stock_id} ${r.stock_name} ${r.shares}股 均價${r.buy_price ?? ""}`).join("\n");
       msg.textContent = noid ? `辨識完成：${grid.length} 列，其中 ${noid} 列認不出股名，請在標黃的列補上代號。` : bad ? `辨識完成：${grid.length} 檔，其中 ${bad} 檔數字對不上投資成本，請核對標黃的列。` : `辨識完成：${grid.length} 檔，股數 × 成本均價都已和「投資成本」驗算相符。`;
-      showParsed(grid, "截圖", msg.textContent); $("#replaceAll").checked = grid.length >= 2; return;
+      $("#replaceAll").checked = grid.length >= 2; showParsed(grid, "截圖", msg.textContent); return;
     }
     const pc = await prepImage(file);
     let text = await lineRead(pc, n => { msg.textContent = `逐行辨識中… ${n}%`; });
@@ -2347,7 +2419,7 @@ async function readShot(file) {
     const data = {text};
     msg.textContent = "辨識完成，已把文字放到「貼文字」，請核對數字。";
     $("#hText").value = data.text.split("\n").map(cleanOcr).filter(l => /\d{3}/.test(l) && (/\d{4}/.test(l.replace(/,/g, "")) || /^(買進|賣出|買|賣)?\s*[一-鿿]/.test(l))).join("\n");
-    showParsed(parseText($("#hText").value), "截圖", "已辨識（一般版面）：請逐列核對數字，外框標橘色的欄位系統不確定。"); $("#replaceAll").checked = pending.length >= 2;
+    const rows = parseText($("#hText").value); $("#replaceAll").checked = rows.length >= 2; showParsed(rows, "截圖", "一般版面");
   } catch (e) { msg.textContent = "無法辨識截圖：請改用「貼文字」手動輸入。"; }
 }
 const drop = $("#drop");
