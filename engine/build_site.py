@@ -42,7 +42,7 @@ def csp_meta(body: str) -> str:
         "script-src 'self' " + " ".join(f"'sha256-{h}'" for h in hashes) +
         " https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:",
         "worker-src 'self' blob: https://cdn.jsdelivr.net",
-        "connect-src 'self' https://api.fugle.tw https://cdn.jsdelivr.net https://tessdata.projectnaptha.com data: blob:",
+        "connect-src 'self' https://api.fugle.tw wss://api.fugle.tw https://cdn.jsdelivr.net https://tessdata.projectnaptha.com data: blob:",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob:",

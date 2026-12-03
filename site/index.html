@@ -276,6 +276,7 @@ body.flowing #v-overview .card,body.flowing #v-overview .callout,body.flowing #v
 #v-overview>*:not(#flow):not(.flowtip){position:relative;z-index:1}
 .flowtip{position:fixed;z-index:40;pointer-events:none;background:var(--surface-solid);border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font-size:.76rem;box-shadow:var(--shadow);white-space:nowrap}
 .flowtip b{font-size:.84rem}
+.wsdot{font-size:.68rem;font-weight:700;color:var(--accent);margin-right:6px}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -1874,11 +1875,11 @@ $("#cashIn").addEventListener("change", e => { S.cash = e.target.value === "" ? 
 
 /* 文字／截圖解析：認代號或名稱，用目前股價判斷哪個數字是成本 */
 function nameIndex() {
-  if (!S.nameIdx) S.nameIdx = (S.stocks || []).filter(r => r.n && r.n.length >= 2).map(r => [r.n.replace(/\*/g, ""), r.c]).sort((a, b) => b[0].length - a[0].length);
+  if (!S.nameIdx) S.nameIdx = (S.stocks || []).filter(r => r.n && r.n.length >= 2).map(r => [r.n.replace(/\*/g, "").replace(/臺/g, "台"), r.c]).sort((a, b) => b[0].length - a[0].length);
   return S.nameIdx;
 }
 function cleanOcr(line) {
-  return line.replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，、]/g, ",").replace(/[．。]/g, ".").replace(/[：:]/g, " ")
+  return line.replace(/臺/g, "台").replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，、]/g, ",").replace(/[．。]/g, ".").replace(/[：:]/g, " ")
     .replace(/(?<=\d)[Oo](?=[\d,.]|$)|(?<=[\d,.])[Oo]/g, "0").replace(/(?<=\d)[lI|](?=\d)/g, "1").replace(/(?<=\d)[Ss](?=\d)/g, "5").replace(/(?<=\d) (?=\d{3}\b)/g, ",")
     .replace(/(?<=[一-鿿])\s+(?=[一-鿿])/g, "").replace(/[|｜「」『』【】\[\]]/g, " ").replace(/\s{2,}/g, " ").trim();
 }
@@ -1923,6 +1924,20 @@ function tableRow(rest, now) {
   }
   return best;
 }
+/* 從股名找股票：完全相同＞名字開頭相同＞包含＞相似度；兩個名字很像時（元大台灣50／元大台灣50正2），看這一列有沒有出現該股現價來決定 */
+function pickName(head, rest) {
+  if (!head || head.length < 2) return null;
+  const bag = x => { const m = new Map(); for (const ch of x) m.set(ch, (m.get(ch) || 0) + 1); return m; }, hb = bag(head);
+  const dice = n => { const nb = bag(n); let c = 0; for (const [ch, k] of hb) c += Math.min(k, nb.get(ch) || 0); return 2 * c / (head.length + n.length); };
+  const cands = nameIndex().map(([n, c]) => ({n, c, sc: dice(n) + (n === head ? 1 : 0) + (head.includes(n) ? 0.1 : 0) + (n.startsWith(head) ? 0.12 : 0)}))
+    .filter(x => x.sc >= 0.6).sort((a, b) => b.sc - a.sc).slice(0, 4);
+  if (!cands.length) return null;
+  const nums = (rest.match(/\d[\d,]*\.?\d*/g) || []).map(t => parseFloat(t.replace(/,/g, ""))).filter(x => x > 0);
+  const priceHit = c => { const px = priceOf(c.c).p || S.byCode[c.c]?.p; return px && nums.some(v => [1, 0.1, 0.01].some(k => Math.abs(v * k / px - 1) < 0.03)); };
+  const close = cands.filter(x => cands[0].sc - x.sc < 0.15);
+  if (close.length > 1) { const hit = close.filter(priceHit); if (hit.length === 1) return hit[0]; }
+  return cands[0];
+}
 function parseText(txt) {
   const out = [];
   for (let line of txt.split(/\n+/)) {
@@ -1930,8 +1945,10 @@ function parseText(txt) {
     let code = null, at = -1, len = 0, viaTable = false;
     const lead = line.replace(/^(買進|賣出|買|賣)\s*/, "");
     if (/^[一-鿿]/.test(lead)) {
-      const head = /現股|現有|融資|融券/.test(lead) ? lead.split(/現股|現有|融資|融券/)[0] : (lead.match(/^[一-鿿][一-鿿A-Za-z0-9*-]*/) || [""])[0].replace(/(?<=[一-鿿])\d{3,}$/, "");
-      const exact = nameIndex().find(([n]) => head.includes(n)), fz = exact ? {n: exact[0], c: exact[1]} : fuzzyName(head);
+      // 股名可能被辨識拆開（「元大台灣50正 2」）：先把股名那段的空白拿掉，再找最像的名字
+      let head = /現股|現有|融資|融券/.test(lead) ? lead.split(/現股|現有|融資|融券/)[0] : (lead.match(/^[一-鿿][一-鿿A-Za-z0-9*\- ]*?(?=\s+[\d,.]{3,}|$)/) || lead.match(/^[一-鿿][一-鿿A-Za-z0-9*-]*/) || [""])[0];
+      const headRaw = head; head = head.replace(/\s+/g, "").replace(/(?<=[一-鿿])\d{3,}$/, "");
+      const fz = pickName(head, line.slice(line.indexOf(headRaw) + headRaw.length));
       if (fz) { code = fz.c; at = line.indexOf(head); len = head.length; viaTable = true; }
     }
     if (!code) for (const m of line.matchAll(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])/g)) { if (S.byCode[m[1]] || (S.holdings || []).some(h => h.stock_id === m[1])) { code = m[1]; at = m.index; len = m[0].length; break; } }
@@ -2340,7 +2357,7 @@ function dtCard(i, inSheet = false) {
   const st = ["go", "watch", "no"].includes(i.status) ? i.status : "wait";
   const lv = dtLevels(i).map(([k, v, raw, c]) => `<div><span>${k}</span><b class="${c || ""}">${raw ? esc(v) : fmt(v, 2)}</b></div>`).join("");
   return `<article class="card dtc st-${st}"${inSheet ? "" : ` data-code="${esc(i.code)}"`}>
-    <div class="dth"><span class="dtbadge"><i class="sq"></i>${esc(plain(i.label))}</span>${i.tier ? chip(i.tier, i.tier === "主要候選" ? "gold" : "") : ""}${i.tag ? chip(i.tag, "amber") : ""}<span class="spacer"></span><span class="note num">${esc(i.time || "")}</span></div>
+    <div class="dth"><span class="dtbadge"><i class="sq"></i>${esc(plain(i.label))}</span>${i.tier ? chip(i.tier, i.tier === "主要候選" ? "gold" : "") : ""}${i.tag ? chip(i.tag, "amber") : ""}<span class="spacer"></span>${i.ws ? `<span class="wsdot" title="逐筆即時推播">⚡逐筆</span>` : ""}<span class="note num">${esc(i.time || "")}</span></div>
     ${inSheet ? "" : `<div class="ph"><div class="who"><div class="code">${esc(i.code)}・${esc(i.industry || "")}</div><div class="name">${esc(i.name)}</div></div>
       <div class="px"><div class="p num">${fmt(i.price ?? i.prev_close, pxd(i.price ?? i.prev_close))}</div><div class="num ${cls(i.chg)}">${i.chg != null ? arrow(i.chg) + " " + pct(i.chg) : "昨收"}</div></div></div>`}
     ${i.spark ? `${dtChart(i.spark, i.vspark, i.prev_close, i.time)}<div class="legend"><span><i style="background:var(--up)"></i>價格（實線）</span><span><i style="background:var(--info)"></i>VWAP 均價（藍虛線）</span><span><i style="background:var(--faint)"></i>昨收</span></div>` : ""}
@@ -2690,7 +2707,7 @@ async function rtIndex(today, ph) {
 }
 async function rtHold() {
   const codes = [...new Set((S.holdings || []).filter(h => h.shares > 0).map(h => h.stock_id))].slice(0, 25);
-  for (const c of codes) { try { RT.quotes[c] = fgQuote(await fugle("intraday/quote/" + c)); } catch (e) { if (e.auth) throw e; } }
+  for (const c of codes) { if (wsOn(c) && RT.quotes[c]?.prev) continue; try { RT.quotes[c] = fgQuote(await fugle("intraday/quote/" + c)); } catch (e) { if (e.auth) throw e; } }
 }
 const rtCands = () => (S.rep.daytrade.watch || S.rep.daytrade.picks || []).slice(0, 8);
 async function rtBook() {                      // 五檔、均價（VWAP）、成交量：30 秒一次
@@ -2700,7 +2717,7 @@ async function rtDaytrade(today, ph) {         // 1 分 K 與當沖判斷：15 �
   const items = [];
   await ensureO5(rtCands().map(c => c.code));
   for (const c of rtCands()) {
-    try { const bars = fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)); items.push(radarEnrich(evalDT(c, bars, c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict), bars, c)); }
+    try { const bars = wsOn(c.code, "candles") && WS.bars[c.code]?.length ? WS.bars[c.code] : fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)); items.push(radarEnrich(evalDT(c, bars, c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict), bars, c)); }
     catch (e) { if (e.auth) throw e; items.push({...c, prev_close: c.close, status: "nodata", label: "⚪ 暫缺", reasons: ["即時資料暫時抓不到"], checks: []}); }
   }
   const order = {go: 0, watch: 1, wait: 2, no: 3, nodata: 4};
@@ -2766,15 +2783,111 @@ function riskInfo(i) {
   const al = S.rep.alerts || {}, warn = [al.disposal?.[i.code] && "⛔ " + al.disposal[i.code], al.notice?.[i.code] && "⚠️ 注意股：" + al.notice[i.code]].filter(Boolean);
   return {ref, stop, loss, atr, vol, warn};
 }
+/* ═══ 富果 WebSocket 即時推播（逐筆，不佔每分鐘 60 次的查詢額度）═══
+   免費方案同時最多 5 個訂閱：依「現在畫面上看的東西」動態分配，換頁或打開個股時自動轉移。
+   只在盤中、主分頁、有金鑰時連線；斷線自動重連，連不上就由原本的分級查詢補位。 */
+const WS = {ws: null, ready: false, subs: new Map(), pend: new Set(), bars: {}, prev: {}, fail: 0, timer: 0, rt: 0, n: 0, last: 0, err: ""};
+const wsKey = (ch, sym) => ch + ":" + sym;
+const wsOn = (sym, ch) => [...WS.subs.values()].some(x => x.symbol === sym && (!ch || x.channel === ch));
+function wsDesired() {
+  const v = location.hash.slice(1) || "overview", out = [];
+  const add = (ch, sym) => { if (sym && out.length < 5 && !out.some(x => x.symbol === sym)) out.push({channel: ch, symbol: sym}); };
+  if ($("#sheet")?.open && S.sheetCode) add("candles", S.sheetCode);
+  const cands = (RT.dt?.items?.length ? RT.dt.items : rtCands()).map(i => i.code);
+  const holds = (currentPortfolio()?.rows || []).slice().sort((a, b) => b.value - a.value).map(r => r.code).filter(c => !/^\d{6}$/.test(c) || true);
+  if (v === "daytrade") cands.forEach(c => add("candles", c));
+  else if (v === "portfolio") holds.forEach(c => add("trades", c));
+  else if (v === "sim" && SIM) [...new Set([...SIM.orders.filter(o => o.status === "pending").map(o => o.code), ...Object.keys(SIM.pos)])].forEach(c => add("candles", c));
+  else { add("indices", "IX0001"); holds.forEach(c => add("trades", c)); }
+  cands.forEach(c => add("candles", c)); holds.forEach(c => add("trades", c));
+  return out;
+}
+function wsShouldRun() { return !!rtKey() && !!S.rep && ["opening", "trading", "late"].includes(rtPhase().key) && rtIsLeader() && !RT.holiday; }
+function wsConnect() {
+  if (WS.ws || !wsShouldRun()) return;
+  let ws; try { ws = new WebSocket("wss://api.fugle.tw/marketdata/v1.0/stock/streaming"); } catch { return; }
+  WS.ws = ws; WS.ready = false; WS.subs.clear(); WS.pend.clear();
+  ws.onopen = () => ws.send(JSON.stringify({event: "auth", data: {apikey: rtKey()}}));
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } wsMsg(m); };
+  ws.onclose = () => { WS.ws = null; WS.ready = false; WS.subs.clear(); WS.pend.clear(); WS.fail++; renderRtState();
+    clearTimeout(WS.timer); WS.timer = setTimeout(wsTick, Math.min(60000, 2000 * 2 ** Math.min(WS.fail, 5))); };
+  ws.onerror = () => { WS.err = "推播連線中斷，改用分級更新補位"; };
+}
+function wsSync() {
+  if (!WS.ready) return;
+  const want = wsDesired(), wk = new Set(want.map(x => wsKey(x.channel, x.symbol)));
+  let freed = 0;
+  for (const [k, sub] of WS.subs) if (!wk.has(k)) { WS.ws.send(JSON.stringify({event: "unsubscribe", data: {id: sub.id}})); WS.subs.delete(k); freed++; }
+  if (freed) { clearTimeout(WS.sync); WS.sync = setTimeout(wsSync, 700); return; }   // 等伺服器釋出名額再訂新的，免得超過 5 個上限
+  for (const x of want) { const k = wsKey(x.channel, x.symbol); if (!WS.subs.has(k) && !WS.pend.has(k) && WS.subs.size + WS.pend.size < 5) { WS.pend.add(k); WS.ws.send(JSON.stringify({event: "subscribe", data: x})); } }
+}
+function wsTick() {
+  if (!wsShouldRun()) { if (WS.ws) { try { WS.ws.close(); } catch {} } return; }
+  if (!WS.ws) wsConnect(); else wsSync();
+}
+function wsCand(code) { return rtCands().find(c => c.code === code); }
+function wsMsg(m) {
+  const ev = m.event, d = m.data || {}, ch = m.channel || d.channel;
+  if (ev === "authenticated") { WS.ready = true; WS.fail = 0; WS.err = ""; wsSync(); return; }
+  if (ev === "subscribed") { const k = wsKey(d.channel, d.symbol); WS.pend.delete(k); WS.err = ""; WS.subs.set(k, {id: d.id, channel: d.channel, symbol: d.symbol}); return; }
+  if (ev === "error") { WS.err = d.message || "推播錯誤"; WS.pend.clear(); if (/limit/i.test(WS.err)) { clearTimeout(WS.sync); WS.sync = setTimeout(wsSync, 1500); } if (/auth/i.test(WS.err)) { try { WS.ws.close(); } catch {} } return; }
+  if (ev !== "snapshot" && ev !== "data") return;
+  WS.n++; WS.last = Date.now();
+  const sym = d.symbol;
+  if (ch === "indices") { RT.index = {...(RT.index || {name: "加權指數"}), price: d.index, time: fgTime({lastUpdated: d.time}), ws: true}; }
+  else if (ch === "trades") {
+    const old = RT.quotes[sym] || {}, prev = old.prev || S.byCode[sym]?.p;
+    RT.quotes[sym] = {...old, price: d.price, prev, time: fgTime({lastUpdated: d.time}), src: "富果即時", ws: true,
+      high: Math.max(old.high || 0, d.price) || d.price, low: old.low ? Math.min(old.low, d.price) : d.price};
+  } else if (ch === "candles") {
+    const u = fgUnit(d.market ? d : {market: d.market});
+    if (ev === "snapshot") WS.bars[sym] = fgBars(d);
+    else {
+      const bar = fgBars({market: d.market, data: [d]})[0]; if (!bar) return;
+      const arr = WS.bars[sym] || (WS.bars[sym] = []), last = arr[arr.length - 1];
+      if (last && +last.t === +bar.t) arr[arr.length - 1] = bar; else if (!last || bar.t > last.t) arr.push(bar);
+    }
+    const bars = WS.bars[sym]; if (!bars?.length) return;
+    const lb = bars[bars.length - 1], old = RT.quotes[sym] || {};
+    RT.quotes[sym] = {...old, price: lb.c, prev: old.prev || S.byCode[sym]?.p, time: `${mdNum(lb.t)} ${hm(lb.t)}`, src: "富果即時", ws: true};
+    const c = wsCand(sym);
+    if (c && RT.dt?.items) {
+      const it = withRisk(radarEnrich(evalDT(c, bars, c.close, (S.det[sym] && S.det[sym].bars) ? avgFromDet(sym) : null, twNow(), S.rep.daytrade.verdict), bars, c));
+      const i = RT.dt.items.findIndex(x => x.code === sym); if (i >= 0) RT.dt.items[i] = {...it, ws: true}; else RT.dt.items.push({...it, ws: true});
+      const order = {go: 0, watch: 1, wait: 2, no: 3, nodata: 4};
+      RT.dt.items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.tier !== "主要候選") - (b.tier !== "主要候選"));
+      RT.dt.counts = Object.fromEntries(["go", "watch", "no"].map(k => [k, RT.dt.items.filter(x => x.status === k).length]));
+      const t = twNow(); RT.dt.updated = `${twDate(t)}T${hm(t)}`;
+    }
+    if ($("#sheet")?.open && S.sheetCode === sym && S.kMode && S.kMode !== "d" && S.kMode === "m1") { S.kMin = bars.map(b => [hm(b.t), b.o, b.h, b.l, b.c, b.v, null]); drawK(); }
+  }
+  wsRender();
+}
+const withRisk = i => i;
+function avgFromDet(code) { const b = (S.det[code] || {}).bars || []; const v = b.slice(-20).map(x => x[5]).filter(Boolean); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; }
+function wsRender() {                         // 推播很密：畫面最多每 0.8 秒更新一次
+  if (WS.rt) return;
+  WS.rt = setTimeout(() => {
+    WS.rt = 0; rtStampNow(); RT.ok = Date.now(); rtApply(); rtStamp();
+    const v = location.hash.slice(1) || "overview";
+    if (v === "daytrade") renderDaytrade(); else if (v === "portfolio") renderPortfolio(); else if (v === "overview") renderOverview();
+    if ($("#sheet")?.open && S.sheetCode && RT.quotes[S.sheetCode] && $("#shPx")) { const q = RT.quotes[S.sheetCode]; $("#shPx").innerHTML = sheetPx(q.price, q.prev ? (q.price / q.prev - 1) * 100 : null, q); }
+    rtPublish();
+  }, 800);
+}
+setInterval(wsTick, 5000);
+addEventListener("hashchange", () => setTimeout(wsSync, 50));
+document.addEventListener("visibilitychange", () => { if (document.hidden && WS.ws) { try { WS.ws.close(); } catch {} } else setTimeout(wsTick, 500); });
 function rtStamp() {
   if (!RT.ok) return;
   const ph = rtPhase(), open = ["opening", "trading", "late"].includes(ph.key);
   $("#liveStamp").classList.toggle("on", open);
-  $("#liveStamp").textContent = (open ? "即時 " : "收盤 ") + RT.stamp;
+  $("#liveStamp").textContent = (open ? (WS.ready && WS.subs.size ? "⚡逐筆 " : "即時 ") : "收盤 ") + RT.stamp;
+  $("#liveStamp").title = WS.ready ? "逐筆推播：" + [...WS.subs.values()].map(x => x.symbol).join("、") + "；其餘依分級更新" : "";
 }
 function renderRtState() {
   const k = rtKey(); if (!$("#rtState")) return;
-  $("#rtState").textContent = !k ? "未設定" : RT.err ? "有問題：" + RT.err : RT.ok ? "運作中（" + RT.stamp + "）" : "已設定，盤中自動啟動";
+  $("#rtState").textContent = !k ? "未設定" : RT.err ? "有問題：" + RT.err : RT.ok ? "運作中（" + RT.stamp + "）" + (WS.ready ? `｜⚡ 逐筆推播 ${WS.subs.size} 檔` : "") : "已設定，盤中自動啟動";
 }
 $("#fgSave").addEventListener("click", async () => {
   const v = $("#fgKey").value.trim(), msg = $("#fgMsg"), keep = $('input[name="fgKeep"]:checked')?.value || "vault";
