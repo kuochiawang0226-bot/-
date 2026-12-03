@@ -228,6 +228,10 @@ body.simmode main.wrap{background:repeating-linear-gradient(135deg,transparent 0
 .envlist .pts{min-width:30px;text-align:center;font-weight:700;border-radius:7px;background:var(--up-soft);color:var(--up);height:fit-content}
 .envlist.ok .pts{background:var(--down-soft);color:var(--down)}
 .gloss:has(.envlist){max-height:70vh;overflow:auto}
+.keepopt{display:grid;gap:6px;margin-top:10px}
+.keepopt label{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;cursor:pointer}
+.keepopt input{width:auto;margin-top:3px}
+.keepopt small{display:block;color:var(--muted);font-size:.74rem}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -904,7 +908,7 @@ canvas{max-width:100%}
       </div>
       <div class="card" id="rtCard">
         <header><svg class="i"><use href="#i-pulse"/></svg><h2>即時報價（選用）</h2><span class="spacer"></span><span class="sub" id="rtState"></span></header>
-        <p class="note" style="margin-top:0">填入自己的<b>富果行情 API 金鑰</b>（免費申請），打開網站就直接抓證交所即時成交，持股、當沖判斷每 20 秒自動更新。沒填也能用，只是盤中報價會晚約 20 分鐘。</p>
+        <p class="note" style="margin-top:0">填入自己的<b>富果行情 API 金鑰</b>（免費申請），打開網站就直接抓證交所即時成交：當沖候選每 15 秒、五檔與大盤每 30 秒、持股每 60 秒自動更新。沒填也能用，只是盤中報價會晚約 20 分鐘。</p>
         <details class="more"><summary><svg class="i"><use href="#i-book"/></svg>怎麼申請（約 3 分鐘）</summary>
           <ol class="steps">
             <li>打開 <a href="https://developer.fugle.tw/" target="_blank" rel="noopener">developer.fugle.tw</a>，用富果帳號登入（沒有就免費註冊）。</li>
@@ -914,6 +918,10 @@ canvas{max-width:100%}
         </details>
         <div class="form" style="grid-template-columns:1fr;margin-top:10px">
           <label class="f">富果 API 金鑰<input id="fgKey" type="password" autocomplete="off" placeholder="貼上金鑰"></label>
+        </div>
+        <div class="keepopt">
+          <label><input type="radio" name="fgKeep" value="vault" checked> <b>加密存進我的持股本</b><small>用持股密碼加密，下次登入自動帶入；網頁關閉時記憶體中的金鑰即銷毀</small></label>
+          <label><input type="radio" name="fgKeep" value="session"> <b>僅本次使用</b><small>不存任何地方，關閉或重新整理網頁就消失</small></label>
         </div>
         <div class="actions" style="margin-top:12px"><button class="btn primary" id="fgSave" type="button">儲存並測試</button><button class="btn danger" id="fgClear" type="button">清除</button><span class="note" id="fgMsg"></span></div>
       </div>
@@ -1688,7 +1696,8 @@ async function openVault(name, pw) {
     if (lh?.saved && lh.saved.slice(0, 10) >= (d.last_updated || "")) d = {...d, holdings: lh.holdings, cash: lh.cash ?? d.cash, history: lh.history?.length ? lh.history : d.history};
     const v = vaults(); v[name] = await encryptObj(d, pw); store.set("vaults", v); store.del("holdings");
   }
-  if (d.fugle && !rtKey()) { store.set("fugle", d.fugle); setTimeout(() => rtCycle(true), 500); }
+  if (d.fugle && !rtKey()) { FG_KEY = d.fugle; FG_KEEP = "vault"; setTimeout(() => rtTick(true), 500); }
+  if (RT.legacy && rtKey() && !d.fugle) setTimeout(() => saveVault(), 300);   // 舊版明文金鑰：搬進加密的持股本
   S.mode = "vault"; S.vault = {name, pw}; S.pw = null;
   S.priv = {history: d.history || [], holdings_raw: d};
   S.holdings = (d.holdings || []).map(h => ({...h})); S.cash = d.cash ?? null; S.needUnlock = false;
@@ -1954,7 +1963,7 @@ const drop = $("#drop");
 drop.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readShot(f); });
 $("#shotIn").addEventListener("change", e => { const f = e.target.files[0]; if (f) readShot(f); e.target.value = ""; });
 document.addEventListener("paste", e => { if (location.hash !== "#portfolio") return; const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (f) { $$("#editSeg button")[2].click(); readShot(f); } });
-function holdingsDoc() { const raw = S.priv?.holdings_raw || {}; return {...raw, holdings: S.holdings || [], cash: S.cash ?? raw.cash ?? null, history: S.priv?.history || raw.history || [], fugle: rtKey() || raw.fugle || undefined, last_updated: new Date().toISOString().slice(0, 10)}; }
+function holdingsDoc() { const raw = S.priv?.holdings_raw || {}; return {...raw, holdings: S.holdings || [], cash: S.cash ?? raw.cash ?? null, history: S.priv?.history || raw.history || [], fugle: FG_KEEP === "vault" ? (rtKey() || raw.fugle || undefined) : undefined, last_updated: new Date().toISOString().slice(0, 10)}; }
 $("#exportBtn").addEventListener("click", async () => {
   const txt = JSON.stringify(holdingsDoc(), null, 2);
   try { await navigator.clipboard.writeText(txt); toast("已複製持股 JSON"); } catch { $("#hText").value = txt; $$("#editSeg button")[1].click(); toast("無法存取剪貼簿，已放到「貼文字」欄位"); }
@@ -2430,7 +2439,8 @@ function drawBt() {
 }
 
 function renderSetup() {
-  $("#fgKey").value = store.get("fugle", "") ? "••••••••" : "";
+  $("#fgKey").value = rtKey() ? "••••••••" : "";
+  $$('input[name="fgKeep"]').forEach(r => r.checked = r.value === FG_KEEP);
   renderRtState();
   $("#quality").innerHTML = Object.entries(S.rep.quality).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span class="r note" style="font-family:inherit;text-align:right">${esc(gradeText(v))}</span></div>`).join("");
 }
@@ -2455,8 +2465,11 @@ async function pollLive() {
 /* ═══ 即時報價：富果行情 API（每人自己的免費金鑰，瀏覽器直接連證交所即時資料）═══
    有金鑰：打開網站就抓，盤中每 30 秒更新持股、大盤、當沖判斷（當沖邏輯與雲端排程相同）。
    沒金鑰：沿用雲端排程資料（Yahoo，約晚 20 分鐘）。 */
-const RT = {quotes: {}, index: null, dt: null, ok: 0, err: "", running: false};
-const rtKey = () => store.get("fugle", "");
+const RT = {quotes: {}, index: null, dt: null, book: {}, ok: 0, err: "", running: false, last: {}};
+/* 富果金鑰只放在記憶體（關閉或重新整理網頁就消失）。要長期保存，就加密存進自己的持股本，登入時才解密。 */
+let FG_KEY = "", FG_KEEP = "vault";
+const rtKey = () => FG_KEY;
+{ const legacy = store.get("fugle", ""); if (legacy) { FG_KEY = legacy; RT.legacy = true; } store.del("fugle"); store.del("fugleUnit"); }
 function twNow() { const d = new Date(); return new Date(d.getTime() + (d.getTimezoneOffset() + 480) * 60000); }
 const twDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const hm = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -2469,8 +2482,17 @@ function rtPhase(d = twNow()) {
   if (m < 810) return {key: "late", label: "尾盤", note: "13:00 後不新開倉，手上部位準備平倉"};
   return {key: "after", label: "盤後", note: "今日已收盤；下方為今日盤中最後狀態，明早更新候選"};
 }
-let rtChain = Promise.resolve(); const rtSent = [];
-function fugle(path, key = rtKey()) {      // 免費方案每分鐘 60 次：60 秒內最多送 55 次，額度內立刻送，滿了才等
+let rtChain = Promise.resolve(); const rtSent = [], FG_CACHE = new Map();
+/* 10 秒短期快取：同一個網址 10 秒內不重抓（例如持股剛好也是當沖候選）；正在抓的請求也直接共用 */
+function fugle(path, key = rtKey(), ttl = 10000) {
+  const c = FG_CACHE.get(path);
+  if (ttl && c && Date.now() - c.t < ttl) return c.p;
+  const p = fugleRaw(path, key);
+  if (ttl) { FG_CACHE.set(path, {t: Date.now(), p}); p.catch(() => FG_CACHE.delete(path)); if (FG_CACHE.size > 300) FG_CACHE.delete(FG_CACHE.keys().next().value); }
+  return p;
+}
+function fgStats() { while (rtSent.length && Date.now() - rtSent[0] > 60000) rtSent.shift(); return rtSent.length; }
+function fugleRaw(path, key) {      // 免費方案每分鐘 60 次：60 秒內最多送 55 次，額度內立刻送，滿了才等
   const run = async () => {
     for (;;) {
       while (rtSent.length && Date.now() - rtSent[0] > 60000) rtSent.shift();
@@ -2552,40 +2574,79 @@ function rtApply() {                          // 把即時資料蓋到排程資�
   if (RT.dt) S.live.daytrade = RT.dt;
   S.live.rt = true;
 }
-async function rtCycle(force = false) {
-  if (!rtKey() || RT.running || (document.hidden && !force) || !S.rep) return;
+/* 分級更新：當沖候選 K 線 15 秒、五檔 30 秒、大盤 30 秒、持股 60 秒。
+   跨分頁協調：同一台裝置開多個分頁時，只有一個「看得見的」分頁去抓，結果廣播給其他分頁。 */
+const RT_INT = {dt: 15000, book: 30000, index: 30000, hold: 60000};
+const TAB_ID = Math.random().toString(36).slice(2);
+const RT_BC = "BroadcastChannel" in window ? new BroadcastChannel("tsg-rt") : null;
+function rtIsLeader() {
+  if (!RT_BC) return !document.hidden;
+  if (document.hidden) return false;
+  const L = store.get("rtLeader", null), now = Date.now();
+  if (!L || L.id === TAB_ID || now - L.ts > 9000) { store.set("rtLeader", {id: TAB_ID, ts: now}); return true; }
+  return false;
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && store.get("rtLeader", null)?.id === TAB_ID) store.del("rtLeader"); });
+addEventListener("pagehide", () => { if (store.get("rtLeader", null)?.id === TAB_ID) store.del("rtLeader"); });
+if (RT_BC) RT_BC.onmessage = e => {
+  const m = e.data; if (m?.type !== "rt" || !S.rep) return;
+  RT.quotes = {...RT.quotes, ...m.quotes}; RT.index = m.index || RT.index; RT.dt = m.dt || RT.dt; RT.book = {...RT.book, ...m.book};
+  RT.ok = m.ok; RT.stamp = m.stamp; RT.shared = true;
+  rtApply(); rtStamp(); renderPortfolio(); renderDaytrade(); renderOverview(); applyStamps();
+};
+function rtPublish() { if (RT_BC) RT_BC.postMessage({type: "rt", quotes: RT.quotes, index: RT.index, dt: RT.dt, book: RT.book, ok: RT.ok, stamp: RT.stamp}); }
+const rtStampNow = () => { const t = twNow(); RT.ok = Date.now(); RT.stamp = `${mdNum(t)} ${hm(t)}:${String(t.getSeconds()).padStart(2, "0")}`; };
+async function rtIndex(today, ph) {
+  const ix = await fugle("intraday/quote/IX0001");
+  if (ix.date && ix.date !== today && ["trading", "late", "after"].includes(ph.key)) { RT.holiday = today; throw new Error("今天沒有交易"); }
+  const iq = fgQuote(ix); RT.index = {name: "加權指數", price: iq.price, prev: iq.prev, time: iq.time, amount: ix.total?.tradeValue || null};
+}
+async function rtHold() {
+  const codes = [...new Set((S.holdings || []).filter(h => h.shares > 0).map(h => h.stock_id))].slice(0, 25);
+  for (const c of codes) { try { RT.quotes[c] = fgQuote(await fugle("intraday/quote/" + c)); } catch (e) { if (e.auth) throw e; } }
+}
+const rtCands = () => (S.rep.daytrade.watch || S.rep.daytrade.picks || []).slice(0, 8);
+async function rtBook() {                      // 五檔、均價（VWAP）、成交量：30 秒一次
+  for (const c of rtCands()) { try { const q = await fugle("intraday/quote/" + c.code); RT.book[c.code] = {bids: q.bids || [], asks: q.asks || [], avg: fv(q.avgPrice), t: Date.now()}; RT.quotes[c.code] = fgQuote(q); } catch (e) { if (e.auth) throw e; } }
+}
+async function rtDaytrade(today, ph) {         // 1 分 K 與當沖判斷：15 秒一次
+  const items = [];
+  for (const c of rtCands()) {
+    try { const bars = fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)); items.push(radarEnrich(evalDT(c, bars, c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict), bars, c)); }
+    catch (e) { if (e.auth) throw e; items.push({...c, prev_close: c.close, status: "nodata", label: "⚪ 暫缺", reasons: ["即時資料暫時抓不到"], checks: []}); }
+  }
+  const order = {go: 0, watch: 1, wait: 2, no: 3, nodata: 4};
+  items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.tier !== "主要候選") - (b.tier !== "主要候選"));
+  const t = twNow();
+  RT.dt = {updated: `${today}T${hm(t)}`, phase: rtPhase(t), verdict: S.rep.daytrade.verdict, rules: S.rep.daytrade.rules, replay: false,
+    counts: Object.fromEntries(["go", "watch", "no"].map(k => [k, items.filter(i => i.status === k).length])), items};
+}
+async function rtTick(force = false) {
+  if (!rtKey() || RT.running || !S.rep) return;
+  if (!force && !rtIsLeader()) return;
   const now = twNow(), ph = rtPhase(now), today = twDate(now);
   if (ph.key === "closed" || ph.key === "pre") return;
   if (ph.key === "after" && RT.after === today && !force) return;
+  const due = k => force || ph.key === "after" || Date.now() - (RT.last[k] || 0) >= RT_INT[k];
+  if (!["index", "hold", "book", "dt"].some(due)) return;
   RT.running = true;
   try {
     S.live = S.live || {quotes: {}, index: {}, news: [], updated: new Date().toISOString()};
-    const ix = await fugle("intraday/quote/IX0001");
-    if (ix.date && ix.date !== today && ["trading", "late", "after"].includes(ph.key)) { RT.holiday = today; throw new Error("今天沒有交易"); }
-    const iq = fgQuote(ix); RT.index = {name: "加權指數", price: iq.price, prev: iq.prev, time: iq.time, amount: ix.total?.tradeValue || null};
-    const codes = [...new Set((S.holdings || []).filter(h => h.shares > 0).map(h => h.stock_id))].slice(0, 25);
-    for (const c of codes) { try { RT.quotes[c] = fgQuote(await fugle("intraday/quote/" + c)); } catch (e) { if (e.auth) throw e; } }
-    { const t0 = twNow(); RT.ok = Date.now(); RT.stamp = `${mdNum(t0)} ${hm(t0)}:${String(t0.getSeconds()).padStart(2, "0")}`; rtApply(); rtStamp(); renderPortfolio(); renderOverview(); applyStamps(); }
-    const dtc = S.rep.daytrade.watch || S.rep.daytrade.picks || [];
-    const items = [];
-    for (const c of dtc.slice(0, 10)) {
-      try { items.push(evalDT(c, fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)), c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict)); }
-      catch (e) { if (e.auth) throw e; items.push({...c, prev_close: c.close, status: "nodata", label: "⚪ 暫缺", reasons: ["即時資料暫時抓不到"], checks: []}); }
-    }
-    const order = {go: 0, watch: 1, wait: 2, no: 3, nodata: 4};
-    items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.tier !== "主要候選") - (b.tier !== "主要候選"));
-    const t = twNow();
-    RT.dt = {updated: `${today}T${hm(t)}`, phase: rtPhase(t), verdict: S.rep.daytrade.verdict, rules: S.rep.daytrade.rules, replay: false,
-      counts: Object.fromEntries(["go", "watch", "no"].map(k => [k, items.filter(i => i.status === k).length])), items};
-    RT.ok = Date.now(); RT.err = ""; RT.stamp = `${mdNum(t)} ${hm(t)}:${String(t.getSeconds()).padStart(2, "0")}`;
+    if (due("index")) { await rtIndex(today, ph); RT.last.index = Date.now(); }
+    if (due("hold")) { await rtHold(); RT.last.hold = Date.now(); rtStampNow(); rtApply(); rtStamp(); renderPortfolio(); renderOverview(); applyStamps(); }
+    if (due("book")) { await rtBook(); RT.last.book = Date.now(); }
+    if (due("dt")) { await rtDaytrade(today, ph); RT.last.dt = Date.now(); }
+    rtStampNow(); RT.err = "";
     if (ph.key === "after") RT.after = today;
-    rtApply(); rtStamp(); renderPortfolio(); renderDaytrade(); renderOverview(); applyStamps();
+    rtApply(); rtStamp(); renderPortfolio(); renderDaytrade(); renderOverview(); applyStamps(); rtPublish();
   } catch (e) {
     RT.err = e.message;
     if (e.auth) { toast("富果金鑰無效，已改用排程資料"); }
   }
   RT.running = false; renderRtState();
 }
+const rtCycle = force => rtTick(force);
+function radarEnrich(i) { return i; }
 function rtStamp() {
   if (!RT.ok) return;
   const ph = rtPhase(), open = ["opening", "trading", "late"].includes(ph.key);
@@ -2597,14 +2658,17 @@ function renderRtState() {
   $("#rtState").textContent = !k ? "未設定" : RT.err ? "有問題：" + RT.err : RT.ok ? "運作中（" + RT.stamp + "）" : "已設定，盤中自動啟動";
 }
 $("#fgSave").addEventListener("click", async () => {
-  const v = $("#fgKey").value.trim(), msg = $("#fgMsg");
+  const v = $("#fgKey").value.trim(), msg = $("#fgMsg"), keep = $('input[name="fgKeep"]:checked')?.value || "vault";
+  if (v.startsWith("•") && rtKey()) { FG_KEEP = keep; if (S.vault) await saveVault(); msg.textContent = keep === "vault" ? (S.vault ? "已加密存進持股本" : "請先到「持股」開啟持股本，才能加密保存；本次先使用") : "已改成僅本次使用（已從持股本移除）"; return; }
   if (!v || v.startsWith("•")) { msg.textContent = "請貼上金鑰"; return; }
   msg.textContent = "測試中…";
-  try { const q = await fugle("intraday/quote/2330", v); if (!fv(q.lastPrice, q.closePrice, q.previousClose, q.referencePrice)) throw new Error("回傳格式不對");
-    store.set("fugle", v); if (S.vault) saveVault(); renderNudge(); msg.textContent = `成功！台積電 ${fv(q.lastPrice, q.closePrice, q.referencePrice)}（${q.date || ""}）`; renderSetup(); rtCycle(true); }
+  try { const q = await fugle("intraday/quote/2330", v, 0); if (!fv(q.lastPrice, q.closePrice, q.previousClose, q.referencePrice)) throw new Error("回傳格式不對");
+    FG_KEY = v; FG_KEEP = keep; if (S.vault) await saveVault();
+    msg.textContent = `成功！台積電 ${fv(q.lastPrice, q.closePrice, q.referencePrice)}（${q.date || ""}）。` + (keep === "vault" ? (S.vault ? "已加密存進持股本。" : "尚未開啟持股本：本次先使用，開啟持股後會自動加密保存。") : "僅本次使用，關閉網頁即銷毀。");
+    renderNudge(); renderSetup(); rtTick(true); }
   catch (e) { msg.textContent = "失敗：" + e.message; }
 });
-$("#fgClear").addEventListener("click", () => { store.del("fugle"); RT.ok = 0; RT.quotes = {}; RT.dt = null; renderSetup(); renderRtState(); toast("已清除，改用排程資料"); pollLive(); });
+$("#fgClear").addEventListener("click", async () => { FG_KEY = ""; FG_CACHE.clear(); RT.ok = 0; RT.quotes = {}; RT.dt = null; if (S.vault) await saveVault(); renderSetup(); renderRtState(); toast("已清除金鑰，改用排程資料"); pollLive(); });
 /* 每日分析有新版（08:00 排程跑完）就自動換上；立即更新鈕：報價、當沖、新聞、每日分析全部重抓一次 */
 async function checkReport(manual) {
   try {
@@ -2750,7 +2814,7 @@ async function simCycle(force) {
   if (changed || force) simSave();
   if (location.hash === "#sim") renderSim();
 }
-setInterval(() => { if (SIM && !document.hidden) simCycle(); }, 30000);
+setInterval(() => { if (SIM && !document.hidden && rtIsLeader()) simCycle(); }, 30000);
 
 function simReport(range) {
   const today = twDate(twNow()), tr = SIM.trades.filter(t => range === "all" || (t.closed || "").slice(0, 10) === today);
@@ -2879,7 +2943,7 @@ async function boot() {
   linkTerms(document.body); setupCollapsibles(); observeEnhance();
   setInterval(() => { if (S.rep) renderTop(); }, 60000);
   await pollLive(); setInterval(pollLive, 60000);
-  rtCycle(true); setInterval(() => rtCycle(), 30000); renderNudge();
+  rtTick(true); setInterval(() => rtTick(), 3000); renderNudge();
   simLoad(); simCycle(true);
 }
 boot();

@@ -30,11 +30,33 @@ HEAD = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
 SKIP = {"private.json", "live_private.json", "private.enc.json", "live_private.enc.json", "line_preview.json"}
 
 
+def csp_meta(body: str) -> str:
+    """內容安全政策：只允許本站這段程式（以雜湊值鎖定，不用 unsafe-inline）與少數指定網站，降低被植入惡意程式的風險。"""
+    import base64
+    import hashlib
+    import re
+    hashes = [base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode()
+              for m in re.findall(r"<script>(.*?)</script>", body, flags=re.S)]
+    pol = "; ".join([
+        "default-src 'self'",
+        "script-src 'self' " + " ".join(f"'sha256-{h}'" for h in hashes) +
+        " https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:",
+        "worker-src 'self' blob: https://cdn.jsdelivr.net",
+        "connect-src 'self' https://api.fugle.tw https://cdn.jsdelivr.net https://tessdata.projectnaptha.com data: blob:",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        "object-src 'none'", "base-uri 'self'", "form-action 'none'",
+    ])
+    return f'<meta http-equiv="Content-Security-Policy" content="{pol}">'
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "data").mkdir(parents=True)
-    (OUT / "index.html").write_text(HEAD + (SRC / "index.html").read_text(encoding="utf-8") + "</body></html>",
-                                    encoding="utf-8")
+    body = (SRC / "index.html").read_text(encoding="utf-8")
+    head = HEAD.replace("<head><meta charset=\"utf-8\">", "<head><meta charset=\"utf-8\">" + csp_meta(body), 1)
+    (OUT / "index.html").write_text(head + body + "</body></html>", encoding="utf-8")
     for f in (SRC / "data").glob("*.json"):
         if f.name not in SKIP:
             shutil.copy2(f, OUT / "data" / f.name)
