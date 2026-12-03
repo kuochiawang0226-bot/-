@@ -276,6 +276,7 @@ body.flowing #v-overview .card,body.flowing #v-overview .callout,body.flowing #v
 #v-overview>*:not(#flow):not(.flowtip){position:relative;z-index:1}
 .flowtip{position:fixed;z-index:40;pointer-events:none;background:var(--surface-solid);border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font-size:.76rem;box-shadow:var(--shadow);white-space:nowrap}
 .flowtip b{font-size:.84rem}
+.chkbad td{background:var(--warn-soft)}
 .wsdot{font-size:.68rem;font-weight:700;color:var(--accent);margin-right:6px}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
@@ -1930,10 +1931,14 @@ function pickName(head, rest) {
   const bag = x => { const m = new Map(); for (const ch of x) m.set(ch, (m.get(ch) || 0) + 1); return m; }, hb = bag(head);
   const dice = n => { const nb = bag(n); let c = 0; for (const [ch, k] of hb) c += Math.min(k, nb.get(ch) || 0); return 2 * c / (head.length + n.length); };
   const cands = nameIndex().map(([n, c]) => ({n, c, sc: dice(n) + (n === head ? 1 : 0) + (head.includes(n) ? 0.1 : 0) + (n.startsWith(head) ? 0.12 : 0)}))
-    .filter(x => x.sc >= 0.6).sort((a, b) => b.sc - a.sc).slice(0, 4);
-  if (!cands.length) return null;
+    .filter(x => x.sc >= 0.5).sort((a, b) => b.sc - a.sc);
   const nums = (rest.match(/\d[\d,]*\.?\d*/g) || []).map(t => parseFloat(t.replace(/,/g, ""))).filter(x => x > 0);
   const priceHit = c => { const px = priceOf(c.c).p || S.byCode[c.c]?.p; return px && nums.some(v => [1, 0.1, 0.01].some(k => Math.abs(v * k / px - 1) < 0.03)); };
+  if (!cands.length || cands[0].sc < 0.6) {      // 短名字錯一個字（華榮→華架）：只有「這一列出現它的現價」且只有一檔符合時才採用
+    const hit = cands.filter(x => x.sc >= 0.5 && nums.length >= 2 && priceHit(x)), held = heldCodes();
+    return hit.length === 1 ? hit[0] : hit.filter(x => held.has(x.c)).length === 1 ? hit.find(x => held.has(x.c)) : null;
+  }
+  cands.splice(4);
   const close = cands.filter(x => cands[0].sc - x.sc < 0.15);
   if (close.length > 1) { const hit = close.filter(priceHit); if (hit.length === 1) return hit[0]; }
   return cands[0];
@@ -1951,7 +1956,8 @@ function parseText(txt) {
       const fz = pickName(head, line.slice(line.indexOf(headRaw) + headRaw.length));
       if (fz) { code = fz.c; at = line.indexOf(head); len = head.length; viaTable = true; }
     }
-    if (!code) for (const m of line.matchAll(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])/g)) { if (S.byCode[m[1]] || (S.holdings || []).some(h => h.stock_id === m[1])) { code = m[1]; at = m.index; len = m[0].length; break; } }
+    if (/^\D{0,4}\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(line) && !/股|張|均價/.test(line)) continue;
+    if (!code) for (const m of line.matchAll(/(?<![\d.,\/])(\d{4,6}[A-Z]?)(?![\d.,\/])/g)) { if (S.byCode[m[1]] || (S.holdings || []).some(h => h.stock_id === m[1])) { code = m[1]; at = m.index; len = m[0].length; break; } }
     if (!code) { const m = line.match(/(?<![\d.,])(\d{4,6}[A-Z]?)(?![\d.,])(?!\s*(?:股|張))/); if (m && !/張|股/.test(line.slice(m.index + m[0].length, m.index + m[0].length + 2))) { code = m[1]; at = m.index; len = m[0].length; } }
     if (!code) { const hit = nameIndex().find(([n]) => line.includes(n)); if (hit) { code = hit[1]; at = line.indexOf(hit[0]); len = hit[0].length; } }
     if (!code) continue;
@@ -1992,11 +1998,124 @@ async function prepImage(file) {
   g.putImageData(d, 0, 0);
   return await new Promise(r => c.toBlob(r, "image/png"));
 }
+/* ═══ 有格線的券商庫存表（例：「未實現損益查詢」整張手機截圖）═══
+   整張丟給辨識常漏列（淺藍底藍字）或把相鄰數字黏在一起，所以改成：
+   1) 找出表格的橫線、直線，把每一格切開單獨辨識（數字格只認數字）
+   2) 不靠表頭文字：自動找出「A 欄 × B 欄 ≈ C 欄」的三欄＝股數 × 成本均價 ≈ 投資成本（或 × 現價 ≈ 市值）
+   3) 每一列都驗算；對不上就用投資成本 ÷ 股數反推，還是不合理就標示「請核對」 */
+async function gridRead(file, onStep) {
+  const bmp = await createImageBitmap(file), W = bmp.width, H = bmp.height;
+  const c0 = document.createElement("canvas"); c0.width = W; c0.height = H;
+  const g0 = c0.getContext("2d", {willReadFrequently: true}); g0.drawImage(bmp, 0, 0);
+  const px = g0.getImageData(0, 0, W, H).data, Y = new Uint8ClampedArray(W * H); let sum = 0;
+  for (let i = 0, j = 0; j < Y.length; i += 4, j++) { Y[j] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; sum += Y[j]; }
+  if (sum / Y.length < 128) for (let j = 0; j < Y.length; j++) Y[j] = 255 - Y[j];      // 深色主題：反白
+  const LINE = 228;
+  const runsOf = (n, frac) => { const r = []; let st = -1; for (let i = 0; i <= n; i++) { const on = i < n && frac(i) > 0.6; if (on && st < 0) st = i; if (!on && st >= 0) { r.push({a: st, b: i - 1}); st = -1; } } return r; };
+  const hr = runsOf(H, y => { let k = 0; for (let x = 0, o = y * W; x < W; x++) if (Y[o + x] < LINE) k++; return k / W; });
+  const minH = W * 0.035, maxH = W * 0.2, thin = r => r.b - r.a <= Math.max(5, W * 0.008);
+  let best = [], cur = [];                                  // 最長一串「細線—列—細線—列…」就是表格本體
+  for (let i = 0; i + 1 < hr.length; i++) {
+    const h = hr[i + 1].a - hr[i].b - 1, ok = thin(hr[i + 1]) && h >= minH && h <= maxH;
+    if (ok) cur.push({top: hr[i].b + 1, bot: hr[i + 1].a - 1, i}); else cur = [];
+    if (cur.length > best.length) best = cur.slice();
+  }
+  if (best.length < 2) return null;
+  const y0 = best[0].top, y1 = best[best.length - 1].bot, hb = hr[best[0].i];
+  const header = !thin(hb) && hb.b - hb.a >= minH * 0.6 && hb.b - hb.a <= maxH ? {top: hb.a, bot: hb.b} : null;
+  const vr = runsOf(W, x => { let k = 0; for (let y = y0; y <= y1; y++) if (Y[y * W + x] < LINE) k++; return k / (y1 - y0 + 1); }).filter(thin);
+  if (vr.length < 3) return null;
+  const edges = [0, ...vr.flatMap(r => [r.a, r.b]), W - 1], cols = [];
+  for (let i = 0; i + 1 < edges.length; i += 2) if (edges[i + 1] - edges[i] > W * 0.03) cols.push({l: edges[i] + (i ? 1 : 0), r: edges[i + 1] - 1});
+  if (cols.length < 4) return null;
+  // 切一格：放大、加白邊、轉黑白
+  const rh = best.map(b => b.bot - b.top).sort((a, b) => a - b)[best.length >> 1], k = Math.min(4, Math.max(0.6, 120 / rh));   // 每格統一放大到列高約 120px（字太小太大都會認錯）
+  const crop = (l, t, r, b, bin = true) => {          // 數字格轉黑白；文字格保留灰階（筆畫密的字如「榮」轉黑白會糊掉）
+    const pad = 3, w = Math.max(1, r - l - 2 * pad), h = Math.max(1, b - t - 2 * pad), m = 16;
+    const c = document.createElement("canvas"); c.width = Math.round(w * k) + 2 * m; c.height = Math.round(h * k) + 2 * m;
+    const g = c.getContext("2d", {willReadFrequently: true}), bg = g0.getImageData(l + pad, t + pad, 1, 1).data;
+    g.fillStyle = `rgb(${bg[0]},${bg[1]},${bg[2]})`; g.fillRect(0, 0, c.width, c.height);      // 白邊用格子本身的底色，免得多出一圈框線 g.imageSmoothingQuality = "high";
+    g.drawImage(c0, l + pad, t + pad, w, h, m, m, Math.round(w * k), Math.round(h * k));
+    const d = g.getImageData(0, 0, c.width, c.height), q = d.data, inv = sum / Y.length < 128;
+    for (let i = 0; i < q.length; i += 4) { let y = 0.299 * q[i] + 0.587 * q[i + 1] + 0.114 * q[i + 2]; if (inv) y = 255 - y; q[i] = q[i + 1] = q[i + 2] = bin ? (y < 175 ? 0 : 255) : y; }
+    g.putImageData(d, 0, 0); return c;
+  };
+  const w = await Tesseract.createWorker("chi_tra+eng");
+  try {
+    const read = async (c, num) => { await w.setParameters({tessedit_pageseg_mode: "6", tessedit_char_whitelist: num ? "0123456789,.-+%" : ""}); return (await w.recognize(c)).data.text.trim(); };
+    const firstNum = t => {                       // 千分位逗號常被認成句點：「159.816」「5.000」→ 159816、5000（台股價格最多兩位小數）
+      const line = (t.split("\n").find(l => /\d/.test(l)) || "").replace(/\s/g, ""), m = line.match(/-?\d[\d,.]*/); if (!m) return null;
+      let x = m[0].replace(/[.,]+$/, ""); const g = x.match(/^(-?\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/);
+      x = g ? g[1].replace(/[.,]/g, "") + (g[2] ? "." + g[2] : "") : x.replace(/,/g, "");
+      const v = parseFloat(x); return isNaN(v) ? null : v;
+    };
+    const total = best.length * cols.length; let done = 0;
+    const cell = [], isTxt = [];
+    for (let ci = 0; ci < cols.length; ci++) {
+      const probe = await read(crop(cols[ci].l, best[0].top, cols[ci].r, best[0].bot, false), false); done++;
+      isTxt[ci] = /[一-鿿]{2,}/.test(probe.replace(/\s/g, "")) && !/^[\d,.\s%+-]+$/.test(probe);
+      cell[ci] = [isTxt[ci] ? probe : null];
+    }
+    for (let ri = 0; ri < best.length; ri++) for (let ci = 0; ci < cols.length; ci++) {
+      if (ri === 0 && isTxt[ci]) continue;
+      const t = await read(crop(cols[ci].l, best[ri].top, cols[ci].r, best[ri].bot, !isTxt[ci]), !isTxt[ci]); done++;
+      cell[ci][ri] = isTxt[ci] ? (t.replace(/\s/g, "").length >= 2 ? t : await read(crop(cols[ci].l, best[ri].top, cols[ci].r, best[ri].bot, true), false)) : firstNum(t);
+      if (onStep) onStep(Math.round(done / total * 100));
+    }
+    let hd = [];
+    if (header) for (const c of cols) hd.push((await read(crop(c.l, header.top, c.r, header.bot, false), false)).replace(/\s/g, ""));
+    // 股名欄：最多格認得出股名的那一欄
+    const nameCol = cols.map((_, ci) => isTxt[ci] ? cell[ci].filter(t => t && pickName(cleanOcr(t).replace(/\s/g, ""), "")).length : -1).reduce((bi, v, i, a) => v > a[bi] ? i : bi, 0);
+    const numCols = cols.map((_, ci) => ci).filter(ci => !isTxt[ci]);
+    const V = (ci, ri) => cell[ci][ri];
+    const fit = (a, b, c, ri) => { const x = V(a, ri), y = V(b, ri), z = V(c, ri); return x > 0 && y > 0 && z > 0 && Number.isInteger(x) ? Math.abs(x * y / z - 1) : 9; };
+    const triples = [];
+    for (const a of numCols) for (const b of numCols) for (const c of numCols) {
+      if (a === b || b === c || a === c) continue;
+      const devs = best.map((_, ri) => fit(a, b, c, ri)), hits = devs.filter(d => d < 0.012).length;
+      if (hits >= Math.max(2, Math.ceil(best.length * 0.4))) triples.push({a, b, c, hits, med: devs.filter(d => d < 0.012).sort((x, y) => x - y)[Math.floor(hits / 2)]});
+    }
+    if (!triples.length) return null;
+    const hk = (ci, re) => hd[ci] && re.test(hd[ci]);
+    triples.sort((x, y) => (hk(y.b, /均|成本價|買價/) - hk(x.b, /均|成本價|買價/)) || y.hits - x.hits || x.med - y.med || x.c - y.c);
+    const T = triples[0], mv = triples.filter(t => t.a === T.a && t.b !== T.b && t.c !== T.c).sort((x, y) => (hk(y.b, /現價|市價|收盤/) - hk(x.b, /現價|市價|收盤/)) || x.b - y.b)[0];   // 另一組：股數 × 現價 ≈ 市值（用來驗股數）
+    const rows = [];
+    for (let ri = 0; ri < best.length; ri++) {
+      const nm = cell[nameCol][ri]; if (!nm) continue;
+      const nums = numCols.map(ci => V(ci, ri)).filter(v => v != null).join(" ");
+      const nmc = cleanOcr(nm).replace(/\s/g, ""); if (nmc.length < 2) continue;
+      let fz = pickName(nmc, nums);
+      if (!fz) { const alt = cleanOcr(await read(crop(cols[nameCol].l, best[ri].top, cols[nameCol].r, best[ri].bot, true), false)).replace(/\s/g, ""); if (alt.length >= 2) fz = pickName(alt, nums); }
+      if (!fz) {                                  // 名字有字認錯又有好幾檔很像：用這列的「現價」縮小範圍，再限定只能認這幾檔名字裡的字重認一次
+        const pxCell = mv ? V(mv.b, ri) : null, bag = x => { const m = new Map(); for (const ch of x) m.set(ch, (m.get(ch) || 0) + 1); return m; }, hb = bag(nmc);
+        const dice = n => { const nb = bag(n); let c = 0; for (const [ch, q] of hb) c += Math.min(q, nb.get(ch) || 0); return 2 * c / (nmc.length + n.length); };
+        const amb = nameIndex().filter(([n]) => n.length === nmc.length && dice(n) >= 0.5).map(([n, c]) => ({n, c, p: priceOf(c).p || S.byCode[c]?.p})).filter(x => x.p && pxCell && Math.abs(pxCell / x.p - 1) < 0.1);
+        if (amb.length === 1) fz = amb[0];
+        else if (amb.length > 1 && amb.length <= 40) {
+          await w.setParameters({tessedit_pageseg_mode: "7", tessedit_char_whitelist: [...new Set(amb.flatMap(x => [...x.n]))].join("")});
+          for (const bin of [false, true]) { const t2 = (await w.recognize(crop(cols[nameCol].l, best[ri].top, cols[nameCol].r, best[ri].bot, bin))).data.text.replace(/\s/g, ""); fz = amb.find(x => x.n === t2) || null; if (fz) break; }
+        }
+      }
+      let sh = V(T.a, ri), avg = V(T.b, ri), cost = V(T.c, ri), ok = fit(T.a, T.b, T.c, ri) < 0.012;
+      const now = fz ? priceOf(fz.c).p || S.byCode[fz.c]?.p : null, sane = (s, a) => s > 0 && Number.isInteger(s) && a > 0 && (!now || (a / now > 0.2 && a / now < 5));
+      if (!ok) {
+        const mvOk = s => mv && V(mv.b, ri) > 0 && V(mv.c, ri) > 0 && Math.abs(s * V(mv.b, ri) / V(mv.c, ri) - 1) < 0.012;
+        const tries = [[sh, cost && sh ? +(cost / sh).toFixed(2) : null], [cost && avg ? Math.round(cost / avg) : null, avg]];
+        if (mv && V(mv.c, ri) && V(mv.b, ri)) { const s2 = Math.round(V(mv.c, ri) / V(mv.b, ri) / (sh >= 1000 ? 1000 : 1)) * (sh >= 1000 ? 1000 : 1); if (cost) tries.push([s2, +(cost / s2).toFixed(2)]); }
+        const good = tries.find(([s, a]) => sane(s, a) && mvOk(s)) || tries.find(([s, a]) => sane(s, a) && cost && Math.abs(s * a / cost - 1) < 0.012);
+        if (good) { [sh, avg] = good; ok = true; }
+      }
+      rows.push(fz ? {mode: "set", stock_id: fz.c, stock_name: S.byCode[fz.c]?.n || fz.n, shares: sh || 0, buy_price: avg, stop_loss: null, target_price: null, chk: ok}
+        : {mode: "set", stock_id: "", stock_name: nmc, shares: sh || 0, buy_price: avg, stop_loss: null, target_price: null, chk: false});   // 認不出股名：留在表上請使用者補代號，不默默丟掉
+    }
+    return rows.length ? rows : null;
+  } finally { await w.terminate(); }
+}
 let pending = [];
 function showParsed(rows, src) {
   pending = rows; $("#parsed").hidden = !rows.length;
   if (!rows.length) { toast("沒有解析到持股，請檢查格式"); return; }
-  $("#parsedTable").innerHTML = `<thead><tr><th class="l">動作</th><th class="l">代號</th><th class="l">名稱</th><th>股數</th><th>價格</th><th>停損</th><th></th></tr></thead><tbody>${rows.map((r, i) => `<tr>
+  $("#parsedTable").innerHTML = `<thead><tr><th class="l">動作</th><th class="l">代號</th><th class="l">名稱</th><th>股數</th><th>價格</th><th>停損</th><th></th></tr></thead><tbody>${rows.map((r, i) => `<tr${r.chk === false ? ' class="chkbad" title="這列的股數 × 成本均價和投資成本對不上，請核對"' : ""}>
     <td class="l"><select data-i="${i}" data-f="mode"><option value="set"${r.mode === "set" ? " selected" : ""}>設定持股</option><option value="buy"${r.mode === "buy" ? " selected" : ""}>買進(加碼)</option><option value="sell"${r.mode === "sell" ? " selected" : ""}>賣出</option></select></td>
     <td class="l"><input data-i="${i}" data-f="stock_id" value="${esc(r.stock_id)}" style="width:80px"></td><td class="l"><input data-i="${i}" data-f="stock_name" value="${esc(r.stock_name)}" style="width:110px"></td>
     <td><input data-i="${i}" data-f="shares" value="${esc(r.shares)}" style="width:90px" inputmode="numeric"></td><td><input data-i="${i}" data-f="buy_price" value="${esc(r.buy_price ?? "")}" style="width:90px" inputmode="decimal"></td>
@@ -2010,10 +2129,10 @@ $("#cancelBtn").addEventListener("click", () => { pending = []; $("#parsed").hid
 $("#applyBtn").addEventListener("click", () => {
   if ($("#replaceAll").checked) {                 // 整份取代：保留原本設定的停損、目標、類型
     const old = Object.fromEntries((S.holdings || []).map(h => [h.stock_id, h]));
-    S.holdings = pending.filter(r => r.mode !== "sell" && r.shares > 0).map(({mode, ...h}) => ({lot_type: "現股", ...(old[h.stock_id] || {}), ...Object.fromEntries(Object.entries(h).filter(([, v]) => v != null && v !== "")), stock_name: h.stock_name || S.byCode[h.stock_id]?.n || h.stock_id}));
+    S.holdings = pending.filter(r => r.mode !== "sell" && r.shares > 0 && r.stock_id).map(({mode, chk, ...h}) => ({lot_type: "現股", ...(old[h.stock_id] || {}), ...Object.fromEntries(Object.entries(h).filter(([, v]) => v != null && v !== "")), stock_name: h.stock_name || S.byCode[h.stock_id]?.n || h.stock_id}));
     saveLocal(); const n = S.holdings.length; pending = []; $("#parsed").hidden = true; renderPortfolio(); renderOverview(); toast(`已整份換成 ${n} 檔持股並加密儲存`); return;
   }
-  pending.forEach(r => { const {mode, ...h} = r; if (!h.stock_name) h.stock_name = S.byCode[h.stock_id]?.n || h.stock_id; upsert(h, mode); });
+  pending.filter(r => r.stock_id).forEach(r => { const {mode, chk, ...h} = r; if (!h.stock_name) h.stock_name = S.byCode[h.stock_id]?.n || h.stock_id; upsert(h, mode); });
   saveLocal(); pending = []; $("#parsed").hidden = true; renderPortfolio(); renderOverview(); toast("已套用並加密儲存");
 });
 async function readShot(file) {
@@ -2031,6 +2150,13 @@ async function readShot(file) {
   try {
     if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
     msg.textContent = "辨識中（第一次需下載中文字庫，約 10~20 秒）…";
+    let grid = null; try { grid = await gridRead(file, pc => { msg.textContent = `已找到表格，逐格辨識中… ${pc}%`; }); } catch (e) { grid = null; }
+    if (grid) {
+      const bad = grid.filter(r => !r.chk).length, noid = grid.filter(r => !r.stock_id).length;
+      $("#hText").value = grid.filter(r => r.stock_id).map(r => `${r.stock_id} ${r.stock_name} ${r.shares}股 均價${r.buy_price ?? ""}`).join("\n");
+      msg.textContent = noid ? `辨識完成：${grid.length} 列，其中 ${noid} 列認不出股名，請在標黃的列補上代號。` : bad ? `辨識完成：${grid.length} 檔，其中 ${bad} 檔數字對不上投資成本，請核對標黃的列。` : `辨識完成：${grid.length} 檔，股數 × 成本均價都已和「投資成本」驗算相符。`;
+      $$("#editSeg button")[1].click(); showParsed(grid, "截圖"); $("#replaceAll").checked = grid.length >= 2; return;
+    }
     let img = file; try { img = await prepImage(file); } catch {}
     const {data} = await Tesseract.recognize(img, "chi_tra+eng");
     msg.textContent = "辨識完成，已把文字放到「貼文字」，請核對數字。";
