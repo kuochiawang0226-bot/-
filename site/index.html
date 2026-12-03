@@ -270,6 +270,12 @@ dialog.consent .btn{width:100%;justify-content:center}
 .riskp .rg small{display:block;font-size:.64rem;color:var(--faint)}
 .lvl.ok{color:var(--down)}.lvl.mid{color:var(--warn)}.lvl.bad{color:var(--up)}
 .rwarn{margin-top:6px;font-size:.76rem;font-weight:700;color:var(--up)}
+#flow{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;will-change:transform;contain:strict}
+/* 粒子河運作時，總覽卡片不用毛玻璃（背景一直動會讓瀏覽器每一幀重算模糊），改用接近不透明的底色 */
+body.flowing #v-overview .card,body.flowing #v-overview .callout,body.flowing #v-overview .tk{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--surface-solid) 94%,transparent)}
+#v-overview>*:not(#flow):not(.flowtip){position:relative;z-index:1}
+.flowtip{position:fixed;z-index:40;pointer-events:none;background:var(--surface-solid);border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font-size:.76rem;box-shadow:var(--shadow);white-space:nowrap}
+.flowtip b{font-size:.84rem}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -690,6 +696,7 @@ canvas{max-width:100%}
 <main class="wrap">
   <div class="callout blue nudge" id="rtNudge" hidden><span>⚡ 想看<b>跟券商同步的即時報價</b>和當沖判斷？免費申請富果金鑰，3 分鐘搞定。</span><a class="btn primary sm" href="#setup">怎麼申請</a><button class="iconbtn sm" type="button" id="rtNudgeX" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
   <section class="view" id="v-overview">
+    <canvas id="flow" aria-hidden="true"></canvas><div id="flowTip" class="flowtip" hidden></div>
     <div class="hero">
       <div class="card idxcard" id="idxCard">
         <header><span class="eyebrow">發行量加權股價指數 <span id="idxWhen" class="muted" style="font-weight:400"></span></span><span class="spacer"></span><div class="seg sm" id="idxSeg" role="group" aria-label="指數區間"><button type="button" data-k="22" aria-pressed="false">1 個月</button><button type="button" data-k="60" aria-pressed="true">3 個月</button></div></header>
@@ -3047,6 +3054,82 @@ function needConsent() {
   $("#consentOk").addEventListener("click", () => { store.set("consent", CONSENT_V); d.close(); });
   d.showModal();
 }
+
+/* ═══ 首頁資金流動粒子河（2D Canvas）═══
+   每條河＝一個產業（成交金額前 12 大）。紅色往上流＝類股上漲、綠色往下流＝下跌；
+   流速＝漲跌幅、粒子密度＝成交金額、亮度＝法人買賣超金額。
+   順暢：只在總覽頁、分頁在前景時繪製；裝置像素比上限 1.5；手機自動減少粒子；系統設「減少動態」時只畫靜態一格。 */
+const FLOW = {raf: 0, lanes: [], parts: [], w: 0, h: 0, dpr: 1, hover: -1, t: 0, ms: 0, frames: 0};
+function flowData() {
+  const g = new Map();
+  for (const r of S.stocks || []) {
+    if (r.e || r.m === "興" || !r.i || !r.amt) continue;
+    const x = g.get(r.i) || {name: r.i, amt: 0, w: 0, ins: 0};
+    x.amt += r.amt; x.w += (r.chg || 0) * r.amt; x.ins += (r.ins || 0) * (r.p || 0) * 1000 / 1e8; g.set(r.i, x);
+  }
+  return [...g.values()].sort((a, b) => b.amt - a.amt).slice(0, 12).map(x => ({...x, pct: x.amt ? x.w / x.amt : 0}));
+}
+function flowSetup() {
+  const cv = $("#flow"); if (!cv) return;
+  const w = innerWidth, h = innerHeight, mobile = w < 760;
+  const dpr = Math.min(1.5, devicePixelRatio || 1);
+  FLOW.w = w; FLOW.h = h; FLOW.dpr = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const data = flowData(); if (!data.length) { FLOW.lanes = []; return; }
+  const left = w > 900 ? 230 : 0, span = w - left, maxAmt = Math.max(...data.map(d => d.amt)), maxIns = Math.max(1, ...data.map(d => Math.abs(d.ins)));
+  FLOW.lanes = data.map((d, i) => ({...d, x: left + span * (i + 0.5) / data.length, up: d.pct >= 0, speed: 0.35 + Math.min(4, Math.abs(d.pct)) * 0.55,
+    dens: 0.35 + 0.65 * Math.sqrt(d.amt / maxAmt), glow: 0.45 + 0.55 * Math.min(1, Math.abs(d.ins) / maxIns), phase: i * 1.7}));
+  const total = Math.round((mobile ? 110 : 260) * Math.min(1, (w * h) / (1440 * 900) + 0.25));
+  const weights = FLOW.lanes.map(l => l.dens), sum = weights.reduce((a, b) => a + b, 0);
+  FLOW.parts = [];
+  FLOW.lanes.forEach((l, li) => { const n = Math.max(4, Math.round(total * weights[li] / sum));
+    for (let k = 0; k < n; k++) FLOW.parts.push({li, y: Math.random() * h, off: (Math.random() - 0.5) * 2, len: 8 + Math.random() * 16, v: 0.6 + Math.random() * 0.8}); });
+  const up = css("--up"), down = css("--down");
+  FLOW.col = {up, down}; FLOW.alpha = flowAlpha();
+}
+function flowFrame(ts) {
+  const cv = $("#flow"), g = cv.getContext("2d"), {w, h, dpr} = FLOW, t0 = performance.now();
+  FLOW.t = ts / 1000;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const laneW = Math.max(18, (w - (w > 900 ? 230 : 0)) / Math.max(1, FLOW.lanes.length) * 0.5);
+  g.lineCap = "round";
+  for (const p of FLOW.parts) {
+    const l = FLOW.lanes[p.li]; if (!l) continue;
+    p.y += (l.up ? -1 : 1) * l.speed * p.v * 1.4;
+    if (p.y < -30) p.y = h + 30; else if (p.y > h + 30) p.y = -30;
+    const x = l.x + Math.sin(p.y * 0.012 + FLOW.t * 0.8 + l.phase) * laneW * 0.35 + p.off * laneW * 0.4;
+    const hl = FLOW.hover === p.li;
+    g.globalAlpha = (hl ? 1 : 0.55) * l.glow * FLOW.alpha;
+    g.strokeStyle = l.up ? FLOW.col.up : FLOW.col.down; g.lineWidth = hl ? 3 : 2;
+    g.beginPath(); g.moveTo(x, p.y); g.lineTo(x, p.y + (l.up ? p.len : -p.len)); g.stroke();
+  }
+  g.globalAlpha = 1;
+  FLOW.ms = FLOW.ms * 0.9 + (performance.now() - t0) * 0.1; FLOW.frames++;
+}
+function flowLoop(ts) { if (!flowActive()) { FLOW.raf = 0; document.body.classList.remove("flowing"); return; } flowFrame(ts); FLOW.raf = requestAnimationFrame(flowLoop); }
+const flowAlpha = () => { const r = document.documentElement, dark = r.dataset.pro || r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); return dark ? 0.6 : 0.5; };
+const flowActive = () => !document.hidden && location.hash.replace("#", "") in {"": 1, overview: 1} && !!FLOW.lanes.length;
+function flowStart() {
+  if (!$("#flow") || !S.stocks) return;
+  if (!FLOW.lanes.length || FLOW.w !== innerWidth || FLOW.h !== innerHeight) flowSetup();
+  if (reduceMotion) { if (FLOW.lanes.length) flowFrame(0); return; }
+  if (!FLOW.raf && flowActive()) { document.body.classList.add("flowing"); FLOW.raf = requestAnimationFrame(flowLoop); }
+}
+document.addEventListener("visibilitychange", flowStart);
+addEventListener("hashchange", () => setTimeout(flowStart, 0));
+let _flowRs; addEventListener("resize", () => { clearTimeout(_flowRs); _flowRs = setTimeout(() => { flowSetup(); flowStart(); }, 200); });
+new MutationObserver(() => { if (FLOW.lanes.length) { FLOW.col = {up: css("--up"), down: css("--down")}; FLOW.alpha = flowAlpha(); } }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "data-pro"]});
+document.addEventListener("pointermove", e => {
+  if (!FLOW.lanes.length || !flowActive()) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), over = !el || !el.closest(".card,.callout,header,nav,aside,.tabs,button,a,.pillwrap");
+  let hi = -1;
+  if (over) { const laneW = (FLOW.w - (FLOW.w > 900 ? 230 : 0)) / FLOW.lanes.length; FLOW.lanes.forEach((l, i) => { if (Math.abs(e.clientX - l.x) < laneW * 0.45) hi = i; }); }
+  FLOW.hover = hi; const tip = $("#flowTip");
+  if (hi < 0) { tip.hidden = true; return; }
+  const l = FLOW.lanes[hi];
+  tip.innerHTML = `<b>${esc(l.name)}</b> <span class="${cls(l.pct)}">${pct(l.pct)}</span><br>成交 ${fmt(l.amt)} 億・法人 <span class="${cls(l.ins)}">${l.ins >= 0 ? "+" : ""}${fmt(l.ins, 1)} 億</span><br><span class="muted">依 ${esc(mdOf(S.rep.basis))} 收盤</span>`;
+  tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+}, {passive: true});
+
 async function boot() {
   needConsent();
   route();
@@ -3065,6 +3148,7 @@ async function boot() {
   setInterval(() => { if (S.rep) renderTop(); }, 60000);
   await pollLive(); setInterval(pollLive, 60000);
   rtTick(true); setInterval(() => rtTick(), 3000); renderNudge();
+  flowStart();
   simLoad(); simCycle(true);
 }
 boot();
