@@ -43,7 +43,19 @@ body{color:var(--ink);background-color:var(--bg);background-image:var(--bg-patte
 body{font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-body{font-variant-numeric:tabular-nums}
+body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+input,select,button,td,th,canvas{font-variant-numeric:tabular-nums}
+/* 看盤模式：純黑高對比、紅漲綠跌更鮮明、資訊更密集，適合盤中長時間盯盤（優先於深淺色） */
+:root[data-pro]{--bg:#000;--surface:#0b0d10;--surface-solid:#0e1115;--surface-2:#14181d;--sunken:#050607;--ink:#f4f7fa;--muted:#a3adb8;--faint:#6b7684;
+  --line:rgba(255,255,255,.09);--line-2:rgba(255,255,255,.18);--accent:#5fb0ff;--accent-2:#5fb0ff;--accent-soft:#0c2540;--accent-ink:#000;
+  --up:#ff3346;--up-soft:#3a0a10;--down:#18e08c;--down-soft:#06301e;--warn:#ffb020;--warn-soft:#3a2900;--info:#5fb0ff;--info-soft:#0c2540;--violet:#b38cff;--gold:#ffc940;--gold-soft:#3a2c00;
+  --glow-1:transparent;--glow-2:transparent;--glow-3:transparent;--bg-pattern:none;--shadow:none;--shadow-lg:0 20px 60px -20px rgba(0,0,0,.9);color-scheme:dark}
+:root[data-pro] .card,:root[data-pro] .callout,:root[data-pro] .tk{backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-pro] .card{padding:14px 16px;border-radius:12px}
+:root[data-pro] body{font-size:14.5px}
+:root[data-pro] .num,:root[data-pro] .idx-big,:root[data-pro] .p{letter-spacing:-.01em}
+.probtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface-solid);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:.74rem;font-weight:700;cursor:pointer}
+.probtn[aria-pressed="true"]{background:var(--up);border-color:var(--up);color:#fff}
 .mono{font-family:var(--f-mono);font-size:.86em}
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--muted)} .muted{color:var(--muted)}
 h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3;font-family:var(--f-head);font-weight:700;letter-spacing:.03em}
@@ -112,7 +124,9 @@ main{padding-block:20px 64px;max-width:1320px;width:100%}
   nav.tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .topbar{padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
   .tb1 h1{font-size:1.2rem}
-  .tb1{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:6px 8px}
+  .tb1{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto auto;align-items:center;gap:6px 6px}
+  .probtn span{display:none}
+  .probtn{padding:7px 9px}
   .tb1>div{display:contents}
   .tb1 .mark.sm{grid-column:1;grid-row:1}
   .tb1 h1{grid-column:2;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -645,6 +659,7 @@ canvas{max-width:100%}
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
   <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 6 21h12a1.6 1.6 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M6 12l3-3 3 2 4-4"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></symbol>
@@ -669,7 +684,7 @@ canvas{max-width:100%}
 </aside>
 <div class="col">
   <header class="topbar">
-    <div class="tb1"><span class="mark sm" aria-hidden="true">股</span><div><h1 id="viewTitle">總覽</h1><span class="basis" id="basis">載入資料中…</span></div><span class="spacer"></span><span class="livedot" id="liveStamp">盤後</span><button class="iconbtn" id="refreshBtn" type="button" aria-label="立即更新" title="立即更新"><svg class="i"><use href="#i-refresh"/></svg></button><button class="iconbtn" id="searchBtn" type="button" aria-label="查個股"><svg class="i"><use href="#i-search"/></svg></button><button class="themebtn" type="button" data-theme-toggle aria-label="切換深淺色"><svg class="i"><use href="#i-moon"/></svg><span>深淺色</span></button></div>
+    <div class="tb1"><span class="mark sm" aria-hidden="true">股</span><div><h1 id="viewTitle">總覽</h1><span class="basis" id="basis">載入資料中…</span></div><span class="spacer"></span><span class="livedot" id="liveStamp">盤後</span><button class="probtn" id="proBtn" type="button" aria-pressed="false" title="看盤模式：純黑高對比"><svg class="i" style="width:15px;height:15px"><use href="#i-monitor"/></svg><span>看盤</span></button><button class="iconbtn" id="refreshBtn" type="button" aria-label="立即更新" title="立即更新"><svg class="i"><use href="#i-refresh"/></svg></button><button class="iconbtn" id="searchBtn" type="button" aria-label="查個股"><svg class="i"><use href="#i-search"/></svg></button><button class="themebtn" type="button" data-theme-toggle aria-label="切換深淺色"><svg class="i"><use href="#i-moon"/></svg><span>深淺色</span></button></div>
     <div class="pillwrap"><button class="pillsum" id="pillSum" type="button" aria-expanded="false" aria-controls="pills"></button><div class="pills" id="pills" hidden></div></div>
   </header>
 <main class="wrap">
@@ -1344,9 +1359,14 @@ $$("[data-theme-toggle]").forEach(btn => btn.addEventListener("click", () => {
   const r = document.documentElement, cur = r.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   r.dataset.theme = cur === "dark" ? "light" : "dark"; store.set("theme", r.dataset.theme);
 }));
+/* 看盤模式（記在這台裝置） */
+function setPro(on) { const r = document.documentElement; if (on) r.dataset.pro = "1"; else delete r.dataset.pro; $("#proBtn").setAttribute("aria-pressed", String(!!on)); store.set("pro", !!on);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", on ? "#000000" : "#0f1a26"); }
+if (store.get("pro")) setPro(true);
+$("#proBtn").addEventListener("click", () => setPro(!document.documentElement.dataset.pro));
 let _thT;
 function onTheme() { clearTimeout(_thT); _thT = setTimeout(() => { redrawCharts(); if ($("#sheet").open && S.kd) drawK(); }, 30); }
-new MutationObserver(onTheme).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "class", "style"]});
+new MutationObserver(onTheme).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "data-pro", "class", "style"]});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
 
 function renderTop() {
