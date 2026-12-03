@@ -1994,10 +1994,26 @@
   "code": "1815",
   "name": "富喬",
   "market": "上櫃",
-  "entry": 120.5,
-  "scored": false,
+  "entry": 122.0,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "dayHigh": 132.5,
+  "dayLow": 122.0,
+  "dayClose": 132.5,
+  "hit3": true,
+  "stop2": false,
+  "outcome": "win",
+  "dayRet": 0.0861,
+  "signal": {
+   "time": "09:57",
+   "entry": 126.5,
+   "stop": 125.33,
+   "tp": 130.3,
+   "exit": 125.33,
+   "how": "停損",
+   "ret": -1.12
+  }
  },
  {
   "basis": "2026-12-03",
@@ -2006,9 +2022,49 @@
   "code": "8021",
   "name": "尖點",
   "market": "上市",
-  "entry": 295.0,
+  "entry": 301.5,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 324.5,
+  "dayLow": 299.5,
+  "dayClose": 324.5,
+  "hit3": true,
+  "stop2": false,
+  "outcome": "win",
+  "dayRet": 0.0763,
+  "signal": {
+   "time": "09:15",
+   "entry": 311.0,
+   "stop": 309.79,
+   "tp": 320.33,
+   "exit": 309.79,
+   "how": "停損",
+   "ret": -0.59
+  }
+ },
+ {
+  "basis": "2026-12-04",
+  "entry_date": "2026-12-03",
+  "type": "當沖",
+  "code": "2313",
+  "name": "華通",
+  "market": "上市",
+  "entry": 235.5,
   "scored": false,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-04",
+  "entry_date": "2026-12-03",
+  "type": "當沖",
+  "code": "2408",
+  "name": "南亞科",
+  "market": "上市",
+  "entry": 369.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
