@@ -347,6 +347,25 @@ def tpex_disposal() -> dict:
     return out
 
 
+def twse_notice() -> dict:
+    """上市「公布注意交易資訊」的股票（注意股，當天收盤後公布）。回傳 {代號: 原因}。"""
+    j = get_json(f"{TWSE}/rwd/zh/announcement/notice?response=json", cache=False)
+    if j.get("stat") != "OK":
+        return {}
+    f = j.get("fields") or []
+    ic, ir = (f.index("證券代號"), f.index("注意交易資訊")) if "證券代號" in f and "注意交易資訊" in f else (1, 4)
+    return {str(r[ic]).strip(): re.sub(r"<[^>]+>", "", str(r[ir]))[:80] for r in j.get("data", []) if len(r) > max(ic, ir)}
+
+
+def tpex_notice() -> dict:
+    """上櫃注意股（OpenAPI，只取最新一天）。"""
+    j = get_json(f"{TPEX}/tpex_trading_warning_information", cache=False)
+    if not j:
+        return {}
+    last = max(r.get("Date", "") for r in j)
+    return {r["SecuritiesCompanyCode"].strip(): r.get("TradingInformation", "")[:80] for r in j if r.get("Date") == last}
+
+
 def tpex_companies() -> dict:
     j = get_json(f"{TPEX}/mopsfin_t187ap03_O", cache=False)
     return {r["SecuritiesCompanyCode"].strip(): {"industry_code": r.get("SecuritiesIndustryCode", "").strip(),

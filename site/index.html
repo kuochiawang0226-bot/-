@@ -240,6 +240,22 @@ dialog.consent h2{font-size:1.1rem;margin:0 0 10px}
 dialog.consent ul{margin:0 0 16px;padding-left:1.1em;display:grid;gap:8px;font-size:.86rem;line-height:1.6;color:var(--muted)}
 dialog.consent ul b{color:var(--ink)}
 dialog.consent .btn{width:100%;justify-content:center}
+.radar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 4px;padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.radar>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.radar span{font-size:.7rem;color:var(--muted)}
+.radar b{font-size:.92rem;font-family:var(--f-num)}
+.radar small{font-size:.66rem;color:var(--faint)}
+.bookbar{display:block;height:5px;border-radius:9px;background:var(--down);overflow:hidden;margin-top:3px}
+.bookbar i{display:block;height:100%;background:var(--up)}
+.riskp{margin:8px 0 4px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line-2)}
+.riskp.alert{border:1.5px solid var(--up);background:color-mix(in srgb,var(--up) 7%,transparent)}
+.riskp .rt{font-size:.78rem}
+.riskp .rg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.riskp .rg span{display:block;font-size:.68rem;color:var(--muted)}
+.riskp .rg b{font-family:var(--f-num);font-size:.9rem}
+.riskp .rg small{display:block;font-size:.64rem;color:var(--faint)}
+.lvl.ok{color:var(--down)}.lvl.mid{color:var(--warn)}.lvl.bad{color:var(--up)}
+.rwarn{margin-top:6px;font-size:.76rem;font-weight:700;color:var(--up)}
 .stamp{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;line-height:1.4;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:500;letter-spacing:0}
 .stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .stamp.live{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
@@ -2273,6 +2289,26 @@ function dtLevels(i) {
   if (i.status === "wait") return [["昨收", i.prev_close], ["站上再看", L.watch_above, false, "up"], ["跌破避開", L.avoid_below, false, "down"], ["昨高 / 昨低", i.prev_high ? `${fmt(i.prev_high, 2)} / ${fmt(i.prev_low, 2)}` : "—", true]];
   return [["VWAP", L.vwap], ["站穩再看", L.watch_above, false, "up"], ["跌破避開", L.avoid_below, false, "down"], ["開盤區間", L.or_hi ? `${fmt(L.or_lo, 2)}–${fmt(L.or_hi, 2)}` : "—", true]];
 }
+function radarHTML(i) {
+  const r = i.radar; if (!r) return "";
+  const bp = r.bidPct, bpTxt = bp == null ? "—" : bp >= 60 ? `買盤強 ${bp}%` : bp <= 40 ? `賣盤強 ${100 - bp}%` : `均衡 ${bp}%`;
+  return `<div class="radar">
+    <div><span>開盤 5 分量比</span><b class="${r.o5 >= 1.5 ? "up" : ""}">${r.o5 != null ? r.o5 + " 倍" : r.o5done ? "—" : "累積中"}</b><small>vs 上個交易日</small></div>
+    <div><span>日內振幅</span><b>${r.amp != null ? r.amp + "%" : "—"}</b><small>（最高−最低）÷昨收</small></div>
+    <div><span>五檔力道</span><b class="${bp >= 60 ? "up" : bp <= 40 ? "down" : ""}">${bpTxt}</b><span class="bookbar"><i style="width:${bp ?? 50}%"></i></span></div>
+    <div><span>VWAP 位置</span><b class="${cls(r.vdist)}">${r.vdist == null ? "—" : (r.vdist >= 0 ? "均價線上方 +" : "均價線下方 ") + r.vdist + "%"}</b><small>均價 ${fmt(r.vwap, 2)}</small></div>
+  </div>`;
+}
+function riskHTML(i) {
+  if (!["go", "watch", "no", "wait"].includes(i.status)) return "";
+  const k = riskInfo(i);
+  return `<div class="riskp${k.warn.length ? " alert" : ""}"><b class="rt">🛡 風控面板</b>
+    <div class="rg"><div><span>參考停損</span><b class="down">${k.stop ? fmt(k.stop, 2) : "—"}</b></div>
+    <div><span>停損 1 張約虧</span><b class="down">${k.loss ? fmt(k.loss) + " 元" : "—"}</b></div>
+    <div><span>波動等級</span><b class="lvl ${k.vol?.[1] || ""}">${k.vol ? k.vol[0] : "—"}</b>${k.atr != null ? `<small>日均波動 ${(+k.atr).toFixed(1)}%</small>` : ""}</div></div>
+    ${k.warn.map(w => `<div class="rwarn">${esc(w)}</div>`).join("")}
+  </div>`;
+}
 function dtCard(i, inSheet = false) {
   const st = ["go", "watch", "no"].includes(i.status) ? i.status : "wait";
   const lv = dtLevels(i).map(([k, v, raw, c]) => `<div><span>${k}</span><b class="${c || ""}">${raw ? esc(v) : fmt(v, 2)}</b></div>`).join("");
@@ -2282,6 +2318,7 @@ function dtCard(i, inSheet = false) {
       <div class="px"><div class="p num">${fmt(i.price ?? i.prev_close, pxd(i.price ?? i.prev_close))}</div><div class="num ${cls(i.chg)}">${i.chg != null ? arrow(i.chg) + " " + pct(i.chg) : "昨收"}</div></div></div>`}
     ${i.spark ? `${dtChart(i.spark, i.vspark, i.prev_close, i.time)}<div class="legend"><span><i style="background:var(--up)"></i>價格（實線）</span><span><i style="background:var(--info)"></i>VWAP 均價（藍虛線）</span><span><i style="background:var(--faint)"></i>昨收</span></div>` : ""}
     <div class="lv">${lv}</div>
+    ${radarHTML(i)}${riskHTML(i)}
     ${i.checks?.length ? `<div class="cklist">${i.checks.map(c => `<div><span class="ck ${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span>${esc(c.k)}${c.bonus ? "（加分）" : ""}<span class="v">${esc(c.v || "")}</span></div>`).join("")}</div>` : ""}
     <ul class="reasons">${(i.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
     ${i.news ? `<div class="dtnews">${i.news.slice(0, 3).map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(mdOf(n.time))} ${esc(n.time.slice(11, 16))}｜${esc(n.title)}</a>`).join("")}</div>` : ""}
@@ -2336,12 +2373,14 @@ function liveDaytrade() {
   return {...m, items, counts: Object.fromEntries(["go", "watch", "no"].map(k => [k, items.filter(i => i.status === k).length]))};
 }
 function liveDaytradeRaw() {
-  const m = S.live?.daytrade;
-  if (m && m.items?.length) return m;
-  const dt = S.rep.daytrade, w = dt.watch || dt.picks || [];
-  return {updated: S.rep.generated_at, phase: {key: "pre", label: "盤前", note: "盤中每 10 分鐘更新；開盤前先看關鍵價位"}, verdict: dt.verdict,
+  const m = S.live?.daytrade, now = twNow(), today = twDate(now), ph = rtPhase(now).key, rd = S.rep.report_date;
+  const listMode = (rd > today) || ((ph === "pre" || ph === "closed") && rd >= today) || (m?.updated || "").slice(0, 10) < today && rd >= today;
+  if (m && m.items?.length && !listMode) return m.updated?.slice(0, 10) === today || ph === "closed" ? {...m, nextNote: ph === "after" && rd <= today ? "明日觀察名單將於 16:40 盤後分析完成後自動切換" : ""} : m;
+  const dt = S.rep.daytrade, w = dt.watch || dt.picks || [], tomorrow = rd > today;
+  return {updated: S.rep.generated_at, listMode: true, phase: {key: tomorrow ? "next" : "pre", label: tomorrow ? "明日觀察名單" : "今日觀察名單",
+      note: `${mdOf(rd)} 09:00 開盤生效｜依 ${mdOf(S.rep.basis)} 收盤選出${tomorrow ? "（今日盤中結果已收盤）" : ""}`}, verdict: dt.verdict,
     counts: {go: 0, watch: 0, no: 0}, rules: dt.rules, items: w.map(c => ({...c, status: "wait", label: "⏳ 等開盤", prev_close: c.close,
-      levels: {watch_above: +(c.close * 1.005).toFixed(2), avoid_below: +(c.close * 0.98).toFixed(2)}, reasons: ["開盤 15 分鐘後，站穩 VWAP 且量增才考慮", c.trigger].filter(Boolean)}))};
+      label: tomorrow ? `⏳ ${mdOf(rd)} 觀察` : "⏳ 等開盤", levels: {watch_above: +(c.close * 1.005).toFixed(2), avoid_below: +(c.close * 0.98).toFixed(2)}, reasons: ["開盤 15 分鐘後，站穩 VWAP 且量增才考慮", c.trigger].filter(Boolean)}))};
 }
 /* 指針時鐘：綠弧＝交易時段 09:00–13:30，橘點＝13:00 不新開倉，指針＝最後更新時間 */
 function clockFace(hhmm) {
@@ -2365,7 +2404,7 @@ function renderDaytrade() {
   if (!S.rep) return;
   const m = liveDaytrade(), v = S.rep.market.regime.daytrade?.factors ? S.rep.market.regime.daytrade : (m.verdict || S.rep.daytrade.verdict);
   const ph = m.phase, hhmm = (m.updated || "").slice(11, 16);
-  $("#dtPhase").innerHTML = `<div class="phase"><div class="clockwrap">${clockFace(hhmm)}<div class="digital"><span class="dday">${esc(mdOf(m.updated))}</span>${esc(hhmm || "--:--")}<small>${m.replay ? "回放時間" : "最後更新"}</small></div></div><div><b>${esc(ph.label)}｜大盤${esc(plain(v.label))}</b><span class="note">${esc(ph.note)}</span></div></div>`;
+  $("#dtPhase").innerHTML = `<div class="phase"><div class="clockwrap">${clockFace(hhmm)}<div class="digital"><span class="dday">${esc(mdOf(m.updated))}</span>${esc(hhmm || "--:--")}<small>${m.replay ? "回放時間" : "最後更新"}</small></div></div><div><b>${esc(ph.label)}｜大盤${esc(plain(v.label))}</b><span class="note">${esc(ph.note)}</span>${m.nextNote ? `<span class="note" style="color:var(--accent)">${esc(m.nextNote)}</span>` : ""}</div></div>`;
   const c = m.counts;
   $("#dtCounts").innerHTML = [["go", c.go, "訊號成立", "var(--down)"], ["watch", c.watch, "觀察", "var(--warn)"], ["no", c.no, "條件不符", "var(--up)"]].map(([k, n, l, col]) => `<button type="button" data-df="${k}" aria-pressed="${S.dtF === k}" style="color:${col}"><b>${n}</b><span>${l}</span></button>`).join("");
 
@@ -2632,6 +2671,7 @@ async function rtBook() {                      // 五檔、均價（VWAP）、�
 }
 async function rtDaytrade(today, ph) {         // 1 分 K 與當沖判斷：15 秒一次
   const items = [];
+  await ensureO5(rtCands().map(c => c.code));
   for (const c of rtCands()) {
     try { const bars = fgBars(await fugle(`intraday/candles/${c.code}?timeframe=1`)); items.push(radarEnrich(evalDT(c, bars, c.close, await avgVolOf(c.code), twNow(), S.rep.daytrade.verdict), bars, c)); }
     catch (e) { if (e.auth) throw e; items.push({...c, prev_close: c.close, status: "nodata", label: "⚪ 暫缺", reasons: ["即時資料暫時抓不到"], checks: []}); }
@@ -2667,7 +2707,38 @@ async function rtTick(force = false) {
   RT.running = false; renderRtState();
 }
 const rtCycle = force => rtTick(force);
-function radarEnrich(i) { return i; }
+/* 當沖雷達指標。開盤 5 分量比＝今天 09:00–09:04 成交量 ÷ 上個交易日同時段（富果歷史 1 分 K，每天每檔只抓一次） */
+const O5 = store.get("o5", {date: "", map: {}});
+async function ensureO5(codes) {
+  const day = S.rep.basis; if (O5.date !== day) { O5.date = day; O5.map = {}; }
+  for (const c of codes) {
+    if (c in O5.map) continue;
+    try { const bars = fgBars(await fugle(`historical/candles/${c}?from=${day}&to=${day}&timeframe=1`, rtKey(), 0)); O5.map[c] = bars.filter(b => b.m < 545).reduce((a, b) => a + b.v, 0) || null; }
+    catch (e) { if (e.auth) throw e; O5.map[c] = null; }
+  }
+  store.set("o5", O5);
+}
+function radarEnrich(i, bars) {
+  if (!bars?.length) return i;
+  const t5 = bars.filter(b => b.m < 545).reduce((a, b) => a + b.v, 0), p5 = O5.map[i.code];
+  const bk = RT.book[i.code], bid = (bk?.bids || []).reduce((a, x) => a + (x.size || 0), 0), ask = (bk?.asks || []).reduce((a, x) => a + (x.size || 0), 0);
+  const avg = bk?.avg || i.vwap, px = i.price;
+  return {...i, radar: {
+    o5: p5 ? +(t5 / p5).toFixed(2) : null, o5done: bars.some(b => b.m >= 545),
+    amp: i.high && i.low && i.prev_close ? +((i.high - i.low) / i.prev_close * 100).toFixed(2) : null,
+    bidPct: bid + ask ? Math.round(bid / (bid + ask) * 100) : null, bookAge: bk ? Math.round((Date.now() - bk.t) / 1000) : null,
+    vwap: avg ? +avg.toFixed(2) : null, vdist: avg && px ? +((px / avg - 1) * 100).toFixed(2) : null}};
+}
+/* 防衝動風控面板：參考停損、停損 1 張預估虧損（含手續費與當沖稅）、波動等級、注意／處置股 */
+function riskInfo(i) {
+  const L = i.levels || {}, ref = i.status === "go" ? (i.price || L.entry?.[1]) : (L.watch_above || i.price || i.prev_close);
+  const stop = i.status === "go" ? L.stop : (L.avoid_below || (ref ? +(ref * 0.975).toFixed(2) : null));
+  const loss = ref && stop && ref > stop ? Math.round((ref - stop) * 1000 + ref * 1000 * 0.001425 + stop * 1000 * (0.001425 + 0.0015)) : null;
+  const atr = (S.det[i.code] || {}).t?.atr_pct ?? i.amp8 ?? null;
+  const vol = atr == null ? null : atr < 2.5 ? ["低", "ok"] : atr < 4 ? ["中", "mid"] : atr < 6 ? ["高", "bad"] : ["極高", "bad"];
+  const al = S.rep.alerts || {}, warn = [al.disposal?.[i.code] && "⛔ " + al.disposal[i.code], al.notice?.[i.code] && "⚠️ 注意股：" + al.notice[i.code]].filter(Boolean);
+  return {ref, stop, loss, atr, vol, warn};
+}
 function rtStamp() {
   if (!RT.ok) return;
   const ph = rtPhase(), open = ["opening", "trading", "late"].includes(ph.key);

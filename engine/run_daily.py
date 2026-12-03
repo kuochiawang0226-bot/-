@@ -78,6 +78,20 @@ def news_log(news: list, stocks: dict, days: list, idx_closes: list) -> dict:
     return out
 
 
+def load_notice(basis) -> dict:
+    """注意股：收盤後才公布；早上那次抓不到時，沿用前一次存下的同一天名單。"""
+    p = ROOT / "data" / "notice.json"
+    cur = {**(try_("注意股（上市）", src.twse_notice, fallback={}) or {}), **(try_("注意股（上櫃）", src.tpex_notice, fallback={}) or {})}
+    if cur:
+        p.write_text(json.dumps({"date": basis.isoformat(), "list": cur}, ensure_ascii=False), encoding="utf-8")
+        return cur
+    if p.exists():
+        old = json.loads(p.read_text(encoding="utf-8"))
+        if old.get("date") == basis.isoformat():
+            return old.get("list", {})
+    return {}
+
+
 def load_tdcc() -> dict:
     """集保千張大戶：抓本週資料，存一份精簡快照到 data/tdcc/，和上週、四週前比較。"""
     snap_dir = ROOT / "data" / "tdcc"
@@ -212,6 +226,7 @@ def build(now: dt.datetime) -> dict:
     tcomp = try_("上櫃產業別", src.tpex_companies, fallback={}) or {}
     emg = try_("興櫃行情", src.emerging_quotes, fallback={}) or {}
     disposal = {**disp, **tdisp}
+    notice = load_notice(basis)
 
     # ── 4. 期貨、海外、新聞
     oi = try_("期交所外資未平倉", lambda: src.taifex_foreign_oi(basis))
@@ -457,6 +472,7 @@ def build(now: dt.datetime) -> dict:
         "global": glob, "news": news[:120], "events": events,
         "breaker": brk, "midterm": mid, "composite": cmp_, "daytrade": dtp, "value": vp,
         "news_accuracy": news_acc,
+        "alerts": {"notice": notice, "disposal": {c: f"處置中（{d.get('period', '')}）" for c, d in disposal.items()}},
         "stats": {"中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt, "當沖訊號": st_sig,
                   "monthly": scorecard.monthly(sel, "中長期"), "scored_today": {"selection": n1, "daytrade": n2}},
         "quality": quality, "table": table,
