@@ -1,1 +1,1 @@
-{"updated":"2026-12-04T15:05","from":"2024-06-01","trading_days":609,"inst_tw":255,"inst_tp":609,"bars":800,"bars_left":1159,"last_run":{"bars":400,"tp":[69,"完成"],"tw":[26,"2025-11-18 失敗：HTTPSConnectionPool(host='www.twse.com.tw', port=443): Read timed out. (read timeout=40)"]}}
+{"updated":"2026-12-05T02:29","from":"2024-06-01","trading_days":609,"inst_tw":390,"inst_tp":609,"bars":1200,"bars_left":749,"last_run":{"bars":400,"tp":[0,"完成"],"tw":[135,"本次時間用完"]}}
