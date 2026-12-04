@@ -79,6 +79,8 @@ def bars_after(code: str, market: str, start: dt.date) -> list[dict]:
 
 def _ret(r: dict) -> float | None:
     """單筆實現報酬（%）。"""
+    if r.get("ret") is not None:          # 新制（相對強勢股）：已扣成本的實際報酬
+        return r["ret"]
     o = r.get("outcome")
     if o == "win":
         return 5.0
@@ -92,10 +94,48 @@ def _ret(r: dict) -> float | None:
     return None
 
 
+MID_COST = 0.45   # 中長期來回成本（手續費＋證交稅）%
+
+
+def _score_hold(r: dict, bars: list[dict]) -> dict:
+    """新制：隔天開盤進場，碰停損出場，否則抱滿 hold 天收盤出。"""
+    e = bars[0]["open"] or r["entry"]
+    stp = r["stopPrice"] / r["entry"] * e          # 停損幅度照推薦當時，套到實際進場價
+    exit_p, outcome = None, None
+    for b in bars:
+        if b["low"] <= stp:
+            exit_p, outcome = (min(b["open"], stp) if b["open"] else stp), "loss"
+            break
+    if exit_p is None:
+        exit_p = bars[-1]["close"]
+    ret = round((exit_p / e - 1) * 100 - MID_COST, 2)
+    return {"entryOpen": e, "exitPrice": round(exit_p, 2), "ret": ret, "outcome": outcome or ("小勝" if ret > 0 else "小負"),
+            "maxRet": round(max(b["high"] for b in bars) / e - 1, 4), "d5ret": round(ret / 100, 4)}
+
+
 def score_selection(recs: list[dict], today: dt.date) -> int:
     n = 0
     for r in recs:
-        if r.get("scored") or not r.get("entry") or "target" not in r:
+        if r.get("scored") or not r.get("entry") or not ("target" in r or r.get("hold")):
+            continue
+        if r.get("hold"):
+            start = dt.date.fromisoformat(r["entry_date"]) + dt.timedelta(days=1)
+            try:
+                bars = bars_after(r["code"], r.get("market"), start)[:r["hold"]]
+            except FetchError:
+                continue
+            if bars and bars[-1]["date"] >= today and today.weekday() < 5 and dt.datetime.now().hour < 14:
+                bars = bars[:-1]                    # 今天還沒收盤，不算
+            if not bars:
+                continue
+            e0 = bars[0]["open"] or r["entry"]
+            stp = r["stopPrice"] / r["entry"] * e0
+            hit = next((k for k, x in enumerate(bars) if x["low"] <= stp), None)
+            if hit is None and len(bars) < r["hold"]:
+                continue                            # 還沒滿 10 天、也沒碰停損
+            bars = bars[:hit + 1] if hit is not None else bars
+            r.update(_score_hold(r, bars), scored=True, scoredOn=today.isoformat())
+            n += 1
             continue
         basis = dt.date.fromisoformat(r["basis"])
         start = dt.date.fromisoformat(r["entry_date"]) + dt.timedelta(days=1) if r.get("entry_date") else basis
@@ -196,12 +236,14 @@ def stats(recs: list[dict], typ: str | None = None, last: int = 20) -> dict:
                         "ret": round(_ret(r) if typ != "當沖" else (r.get("dayRet") or 0) * 100, 2)} for r in xs]}
 
 
-def breaker(st: dict) -> dict:
-    """期望值斷路器（v4.4.1 B）。"""
+def breaker(st: dict, min_n: int = 1) -> dict:
+    """期望值斷路器（v4.4.1 B）。min_n：筆數不足時不啟動（新制剛開始累積）。"""
     if not st.get("n"):
-        return {"on": False, "why": "尚無記分資料"}
+        return {"on": False, "why": "尚無記分資料", "text": "✅ 斷路器未啟動（新制剛開始記分）"}
+    if st["n"] < min_n:
+        return {"on": False, "why": f"新制已記分 {st['n']} 筆，滿 {min_n} 筆才開始判斷", "text": "✅ 斷路器未啟動（新制累積中）"}
     trig = st["expectancy"] < 0 or st["loss_streak"] >= 4
-    release = st["last_outcome"] == "win"
+    release = st["last_outcome"] in WIN_SET
     on = trig and not release
     why = []
     if st["expectancy"] < 0:
@@ -240,7 +282,9 @@ def append(recs: list[dict], basis: dt.date, entry_date: dt.date, typ: str, pick
         rec = {"basis": basis.isoformat(), "entry_date": entry_date.isoformat(), "type": typ, "code": p["code"],
                "name": p["name"], "market": p.get("market", "上市"), "entry": e, "scored": False,
                "status": p.get("status") or p.get("action") or p.get("verdict", ""), "note": note}
-        if typ != "當沖":
+        if p.get("hold"):                     # 新制：相對強勢股（停損＋抱滿天數）
+            rec.update({"stopPrice": p["stop"], "hold": p["hold"]})
+        elif typ != "當沖":
             rec.update({"target": round(e * 1.05, 3), "stopPrice": round(e * 0.93, 3)})
         recs.append(rec)
         n += 1

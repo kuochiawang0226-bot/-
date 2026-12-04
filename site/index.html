@@ -943,8 +943,8 @@ canvas{max-width:100%}
     <div class="callout" id="btIntro"></div>
     <div class="cards" id="btCards"></div>
     <div class="grid g2">
-      <div class="card"><header><h2>中長期每月成績</h2><span class="spacer"></span><span class="sub">5 日內先碰 +5% / −7%</span></header><div class="chartbox sm"><canvas id="btChart" aria-label="每月勝率"></canvas></div></div>
-      <div class="card"><header><h2>近 20 筆中長期紀錄</h2></header><div class="list" id="btSeries"></div></div>
+      <div class="card"><header><h2>中長期每月成績</h2><span class="spacer"></span><span class="sub" id="btChartSub">5 日內先碰 +5% / −7%</span></header><div class="chartbox sm"><canvas id="btChart" aria-label="每月勝率"></canvas></div></div>
+      <div class="card"><header><h2>近 20 筆中長期紀錄</h2><span class="spacer"></span><span class="sub" id="btSeriesNote"></span></header><div class="list" id="btSeries"></div></div>
     </div>
     <div class="card" id="newsAccCard" hidden>
       <header><svg class="i"><use href="#i-news"/></svg><h2>新聞判讀準確度</h2><span class="spacer"></span><span class="sub" id="newsAccSub"></span></header>
@@ -1147,7 +1147,7 @@ const plain = v => String(v ?? "").replace(/\p{Extended_Pictographic}\uFE0F?|[\u
 function chip(text, tone = "") { return `<span class="chip ${tone}">${tone ? '<i class="sq"></i>' : ""}${esc(plain(text))}</span>`; }
 const lamp = l => `<span class="lamp ${l === "🔴" ? "red" : l === "🟡" ? "amber" : "green"}" title="${l === "🔴" ? "該處理" : l === "🟡" ? "注意" : "續抱"}"></span>`;
 const gradeText = v => String(v ?? "").replace(/🔵A/g, "A 官方").replace(/🟡B/g, "B 次級").replace(/⚪/g, "").trim();
-const statusTone = s => /🟢/.test(s) ? "green" : /🔴|⛔/.test(s) ? "red" : /⏳|🟡/.test(s) ? "amber" : "blue";
+const statusTone = s => /🟢|📈/.test(s) ? "green" : /🔴|⛔/.test(s) ? "red" : /⏳|🟡/.test(s) ? "amber" : "blue";
 const PARTMAX = {"趨勢": 20, "相對強弱": 10, "近高點": 10, "穩健": 20, "籌碼": 25, "基本面": 15, "風險": 10};
 const partBars = parts => `<div class="bars">${Object.entries(parts || {}).map(([k, v]) => `<div class="bar"><span>${k}</span><span class="t"><i style="width:${(v / PARTMAX[k] * 100).toFixed(0)}%"></i></span><span class="v">${v}/${PARTMAX[k]}</span></div>`).join("")}</div>`;
 
@@ -1161,6 +1161,7 @@ const GLOSS = {
   "單檔": ["單檔上限", "一檔股票最多能占你總資產的比例，避免押太重一檔、一跌就重傷。", "例：單檔≤5%、總資產 100 萬 → 一檔最多買 5 萬。"],
   "現金": ["現金比重", "沒有投入股市、留在手上的錢占總資產的比例。空頭時現金就是你的防護罩。", "例：總資產 100 萬、現金 40 萬 → 現金比重 40%。"],
   "中長期": ["中長期", "打算抱幾天到幾週以上的投資方式，看的是趨勢和法人籌碼，不是當天漲跌。", ""],
+  "相對強勢": ["相對強勢股", "法人連買、股價又接近一年高點的股票。回測顯示它們平均比一般股票多賺約 2%，但大盤一起跌時一樣會賠，所以不是保證賺錢的買進建議。", ""],
   "斷路器": ["期望值斷路器", "最近的選股成績如果平均是賠錢（期望值為負）或連輸 4 筆，系統就自動「暫停新買進」，只觀察，避免越賠越多。", "出現一筆明確獲利或期望值轉正後自動解除。"],
   "四大警報": ["四大警報", "四個大盤危險訊號：跌破月線、跌破季線、跌家數是漲家數 2 倍以上、外資期貨大量放空。亮越多越危險。", "3～4 個亮＝很危險，先保守。"],
   "Stage": ["階段（Stage 1～4）", "把股市分成四個季節：1 打底盤整、2 上升（最好賺）、3 做頭（高檔震盪）、4 下降（最危險）。", "Stage 4 下降：以保住本金為主，不急著買。"],
@@ -1594,8 +1595,8 @@ function renderOverview() {
     .forEach(n => { const st = n.stocks.find(x => watchCodes.has(x.code)); orders.push({sev: "amber", ic: "news", t: `${st.code} ${st.name} 盤後重大訊息：${n.title}`, why: `${mdOf(n.time)} ${n.time.slice(11, 16)} 公布｜點開看個股`, code: st.code}); });
   if (pf) pf.actions.forEach(a => orders.push({sev: a.level === "🟡" ? "amber" : "red", ic: a.level === "🚨" ? "alert" : "shield", t: a.text, why: a.level === "🚨" ? "部位超標：先降風險，優先於任何新進場" : "依停損紀律處理，不挪線、不攤平", code: a.code}));
   orders.push({sev: r.breaker.on ? "red" : "green", ic: "pulse", t: r.breaker.text.replace(/^\S+\s/, ""), why: r.breaker.why, href: "#backtest"});
-  const go = r.midterm.filter(p => /🟢/.test(p.status));
-  orders.push({sev: go.length ? "green" : "amber", ic: "target", t: go.length ? `量化策略雷達：中長期條件符合 ${go.map(p => p.code + " " + p.name).join("、")}` : `中長期今日 0 檔條件符合（觀察池 ${r.midterm.length} 檔）`, why: `大盤濾網：${g.longterm.label}（${g.longterm.why}）`, href: "#picks"});
+  const go = r.midterm.filter(p => /📈|🟢/.test(p.status));
+  orders.push({sev: go.length ? "green" : "amber", ic: "target", t: go.length ? `量化策略雷達：相對強勢股 ${go.map(p => p.code + " " + p.name).join("、")}（抱 10 個交易日、設停損）` : r.midterm.length ? `相對強勢股今日只觀察（大盤偏弱，${r.midterm.length} 檔列入觀察）` : `相對強勢股今日 0 檔符合`, why: `大盤濾網：${g.longterm.label}（${g.longterm.why}）`, href: "#picks"});
   orders.push({sev: g.daytrade.key === "red" ? "red" : g.daytrade.key === "yellow" ? "amber" : "green", ic: "pulse", t: `當沖：${g.daytrade.label.replace(/^\S+\s/, "")}（${g.daytrade.score ?? "—"} 分）｜點這裡看依據`, why: g.daytrade.why.join("、") || "環境允許，仍須盤中站穩 VWAP 才進", env: true});
   if (r.value.length) orders.push({sev: "amber", ic: "target", t: `低估值觀察：${r.value.slice(0, 3).map(p => p.code + " " + p.name).join("、")}`, why: "等大盤站回月線再分批試單", href: "#picks"});
   const showAll = S.ordersAll, extra = orders.length - 4;
@@ -1668,10 +1669,15 @@ function positionHint(price) {
 }
 const pickHead = (p, lead = "") => `<div class="ph">${lead}<div class="who"><div class="code">${esc(p.code)}・${esc(p.market || "上市")}・${esc(p.industry || "")}</div><div class="name">${esc(p.name)}</div></div><div class="px"><div class="p num">${fmt(p.close, pxd(p.close))}</div><div class="num ${cls(p.pct)}">${arrow(p.pct)} ${pct(p.pct)}</div></div></div>`;
 const ribbon = txt => `<div class="ribbon"><span class="note">${esc(txt)}</span><span class="go">看個股 ${icon("arrow")}</span></div>`;
+function midIntro(r, g) {
+  const b = r.mid_bt;
+  const bt = b ? `<br><span class="note">回測（${esc(b.universe)}，已扣 ${b.cost}% 成本，隔天開盤進場）：${b.periods.map((p, i) => `${esc(p)} 勝率 <b>${b.win[i]}%</b>、平均 <b class="${cls(b.avg[i])}">${pct(b.avg[i], 2)}</b>、比一般股票多 <b class="up">${pct(b.excess[i], 1)}</b>`).join("；")}。舊方法同期平均 ${b.old_avg.map(x => pct(x, 2)).join("／")}。</span>` : "";
+  return `<b>相對強勢股</b>：近 2 日法人連買、離一年高點 10% 以內，以「法人買超 ÷ 成交量」排序，同產業最多 1 檔，取前 3。<b>出場：碰停損就出，否則抱滿 10 個交易日收盤出</b>（不設停利）。${/👀/.test(r.midterm[0]?.status || "") ? `今日<b>只觀察、不建新單</b>（${esc(r.midterm[0].why || (r.breaker.on ? "斷路器啟動" : "大盤偏弱"))}）。` : `今日大盤濾網「${esc(g.longterm.label)}」，可依名單進場。`}${bt}<br><span class="note">重點：這套方法過去<b>贏一般股票約 2%</b>，但扣完成本<b>絕對報酬約打平</b>，所以只叫「相對強勢」、不叫買進建議。僅供參考，不構成投資建議。</span>`;
+}
 function renderPicks() {
   const r = S.rep, g = r.market.regime;
   $("#pickIntro").innerHTML = {
-    midterm: `<b>SKILL v4.5.1 相對吸籌法</b>：先過五道門檻，以「三大法人買超 ÷ 成交量」排序、近 2 日連買、同產業最多 1 檔。今日大盤濾網「${esc(g.longterm.label)}」，${r.breaker.on ? "斷路器啟動，全部只觀察。" : "條件符合需同時滿足漲幅≤4%、乖離≤5%、站上 5/20MA。"}`,
+    midterm: midIntro(r, g),
     composite: `<b>多因子綜合評分</b>：趨勢 20＋相對強弱 10＋近一年高點 10＋穩健（低波動、不追高）20＋籌碼 25＋基本面 15。權重依全市場因子回測調整（見「勝率回測」）。每天前 5 名進回測，跟相對吸籌法比真實期望值。`,
     daytrade: `<b>當沖候選 v3</b>：股價≤450、金額≥10 億、近 8 日均振幅≥3%、當沖比 15~35%、排除金融傳產與處置股。今日 <b>${esc(plain(g.daytrade.label))}</b>${g.daytrade.why.length ? "（" + esc(g.daytrade.why.join("、")) + "）" : ""}。`,
     value: `<b>低估值</b>：殖利率≥3%、本益比≤12、淨值比≤1.5、法人買超、金額≥5 億，且通過五道門檻；<b>今年要賺錢、營收不能年減 20% 以上</b>（避開「便宜有便宜的理由」的價值陷阱）。`
@@ -1679,10 +1685,10 @@ function renderPicks() {
   $("#pickIntro").className = "callout " + (pickKind === "daytrade" ? (g.daytrade.key === "red" ? "red" : g.daytrade.key === "yellow" ? "amber" : "green") : (r.breaker.on ? "amber" : ""));
   let html = "";
   if (pickKind === "midterm") html = r.midterm.map(p => `<article class="card pick" data-code="${esc(p.code)}">${pickHead(p, ring(p.score))}
-      <div class="chips">${chip(p.status, statusTone(p.status))}${chip("相對吸籌 " + p.accum + "%", "gold")}</div>
-      <div class="kv"><div><span>近2日法人(張)</span><b>${p.insti_2d.map(x => fmt(x)).join(" / ")}</b></div><div><span>外資 / 投信</span><b>${fmt(p.foreign)} / ${fmt(p.trust)}</b></div><div><span>乖離 MA5</span><b>${pct((p.bias5 || 0) * 100, 1)}</b></div>
-        <div><span>進場區</span><b>${fmt(p.entry_zone[0], 1)}–${fmt(p.entry_zone[1], 1)}</b></div><div><span>停損</span><b class="down">${fmt(p.stop, 1)}</b></div><div><span>目標 +5%</span><b class="up">${fmt(p.target, 1)}</b></div></div>
-      <div class="chips">${Object.entries(p.conds).map(([k, v]) => chip((v ? "✓ " : "✗ ") + k, v ? "green" : "red")).join("")}</div>${ribbon(positionHint(p.close))}</article>`).join("");
+      <div class="chips">${chip(p.status, statusTone(p.status))}${chip("法人占成交量 " + p.accum + "%", "gold")}${p.from_hi52 != null ? chip("離一年高點 " + pct(p.from_hi52, 1), "blue") : ""}</div>
+      <div class="kv"><div><span>近2日法人(張)</span><b>${p.insti_2d.map(x => fmt(x)).join(" / ")}</b></div><div><span>外資 / 投信</span><b>${fmt(p.foreign)} / ${fmt(p.trust)}</b></div><div><span>抱多久</span><b>${p.hold ?? 10} 個交易日</b></div>
+        <div><span>參考進場</span><b>${fmt(p.entry_zone[0], 1)}–${fmt(p.entry_zone[1], 1)}</b></div><div><span>停損</span><b class="down">${fmt(p.stop, 1)}${p.stop_pct != null ? `（${pct(p.stop_pct, 1)}）` : ""}</b></div><div><span>出場</span><b>碰停損或滿 ${p.hold ?? 10} 天</b></div></div>
+      ${heldCodes().has(p.code) ? `<div class="callout amber">您已持有這檔：依自己的持股計畫處理，不必因為上榜加碼。</div>` : ""}${ribbon(/👀/.test(p.status) ? `只觀察，不建新單（${p.why || "大盤偏弱"}）` : "明天開盤附近進；開盤跳空高於參考區就不追")}</article>`).join("");
   if (pickKind === "composite") html = r.composite.map(p => `<article class="card pick" data-code="${esc(p.code)}">${pickHead(p, ring(p.score))}${spark(p.spark, 300, 46)}${partBars(p.parts)}
       <div class="chips">${chip(p.action, statusTone(p.action))}${p.signals.entry.map(s => chip("🎯 " + s, "green")).join("")}${p.signals.exit.map(s => chip("⚠ " + s, "red")).join("")}${p.signals.info.map(s => chip(s, "blue")).join("")}</div>
       <div class="kv"><div><span>RS 強度</span><b>${p.rs ?? "—"}</b></div><div><span>營收年增</span><b class="${cls(p.rev_yoy)}">${pct(p.rev_yoy, 1)}</b></div><div><span>本益比</span><b>${fmt(p.pe, 1)}</b></div>
@@ -2888,8 +2894,10 @@ function renderBacktest() {
     <div class="minirow"><div class="mini"><span>勝率</span><b>${s.win_rate}%</b></div><div class="mini"><span>期望值</span><b class="${cls(s.expectancy)}">${pct(s.expectancy)}</b></div><div class="mini"><span>賺賠比</span><b>${s.payoff ?? "—"}</b></div><div class="mini"><span>連續虧損</span><b>${s.loss_streak}</b></div></div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px">${(s.series || []).map(x => `<span class="click" data-code="${esc(x.code)}" title="${esc(x.basis + " " + x.code + " " + x.name + " " + x.outcome + " " + x.ret + "%")}" style="width:16px;height:16px;border-radius:4px;background:${["win", "小勝"].includes(x.outcome) ? "var(--up)" : "var(--down)"};opacity:${x.outcome === "win" || x.outcome === "loss" ? 1 : .45}"></span>`).join("")}</div>
     <p class="note" style="margin-bottom:0">${note}</p>` : `<div class="empty">尚無已完成記分的紀錄。${note}</div>`}</div>`;
-  $("#btCards").innerHTML = card("中長期（相對吸籌）", st["中長期"], "紅＝獲利、綠＝虧損；深色為碰到 +5% / −7%。點方塊看個股。") + card("綜合評分（新方法）", st["綜合評分"], "從今天開始記錄，約 5 個交易日後出現第一批成績。") + card("當沖（照訊號成立記分）", st["當沖訊號"] || {n: 0}, "收盤後用 1 分 K 重播：第一次出現「訊號成立」才進場，碰停損／停利出場，否則 13:25 平倉；已扣 0.2% 成本。沒出現訊號＝不交易。") + card("當沖（開盤價記分，舊）", st["當沖"], "舊算法：候選一律開盤價進場，+3% 停利、−2% 停損。只當對照。");
-  $("#btSeries").innerHTML = (st["中長期"].series || []).slice().reverse().map(x => `<div class="row click" data-code="${esc(x.code)}"><span class="muted num">${esc(x.basis.slice(5))}</span><span class="mono muted">${esc(x.code)}</span><span>${esc(x.name)}</span><span class="r">${chip(x.outcome, ["win", "小勝"].includes(x.outcome) ? "red" : "green")} <span class="${cls(x.ret)}">${pct(x.ret, 1)}</span></span></div>`).join("");
+  $("#btCards").innerHTML = card("中長期：相對強勢股（新制）", st["相對強勢"] || {n: 0}, "2026/12 起記分：隔天開盤進場，碰停損出場，否則抱滿 10 個交易日收盤出；已扣 0.45% 成本。紅＝獲利、綠＝虧損；深色為碰停損。約 2 週後出現第一批成績。") + card("中長期：相對吸籌（舊制，只當對照）", st["中長期"], "舊算法：5 日內先碰 +5% / −7%。已停用，只留作比較。") + card("綜合評分（新方法）", st["綜合評分"], "從今天開始記錄，約 5 個交易日後出現第一批成績。") + card("當沖（照訊號成立記分）", st["當沖訊號"] || {n: 0}, "收盤後用 1 分 K 重播：第一次出現「訊號成立」才進場，碰停損／停利出場，否則 13:25 平倉；已扣 0.2% 成本。沒出現訊號＝不交易。") + card("當沖（開盤價記分，舊）", st["當沖"], "舊算法：候選一律開盤價進場，+3% 停利、−2% 停損。只當對照。");
+  const ser = (st["相對強勢"]?.series || []).length ? st["相對強勢"].series : (st["中長期"].series || []);
+  $("#btSeriesNote").textContent = (st["相對強勢"]?.series || []).length ? "新制：相對強勢股" : "新制還沒有成績，先顯示舊制紀錄";
+  $("#btSeries").innerHTML = ser.slice().reverse().map(x => `<div class="row click" data-code="${esc(x.code)}"><span class="muted num">${esc(x.basis.slice(5))}</span><span class="mono muted">${esc(x.code)}</span><span>${esc(x.name)}</span><span class="r">${chip(x.outcome, ["win", "小勝"].includes(x.outcome) ? "red" : "green")} <span class="${cls(x.ret)}">${pct(x.ret, 1)}</span></span></div>`).join("");
   drawBt();
   renderStudy();
 }
@@ -2935,7 +2943,8 @@ async function renderStudy() {
 function drawBt() {
   if (!window.Chart || $("#v-backtest").hidden) return;
   S.charts.bt?.destroy();
-  const mo = S.rep.stats.monthly || [];
+  const mn = S.rep.stats.monthly_new || [], mo = mn.length ? mn : (S.rep.stats.monthly || []);
+  $("#btChartSub").textContent = mn.length ? "新制：碰停損或抱滿 10 天" : "舊制：5 日內先碰 +5% / −7%";
   S.charts.bt = new Chart($("#btChart"), {type: "bar", data: {labels: mo.map(m => m.month), datasets: [
     {label: "勝率 %", data: mo.map(m => m.win_rate), backgroundColor: css("--accent"), borderRadius: 6},
     {label: "平均報酬 %", data: mo.map(m => m.avg_ret), backgroundColor: mo.map(m => (m.avg_ret || 0) >= 0 ? css("--up") : css("--down")), borderRadius: 6}]}, options: chartBase()});

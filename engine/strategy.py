@@ -238,7 +238,19 @@ def apply_premarket(regime: dict, pre: dict | None) -> None:
         regime.setdefault("notes", []).append(why + "，今天新單等開盤 30 分鐘確認方向")
 
 
-def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) -> list[dict]:
+# 回測（2026-12，全部上市櫃約 1,950 檔、每天依「當天」成交額重建名單、扣來回 0.45% 成本、隔天開盤進場）：
+# 6–8 月 n=159／9–11 月 n=126；勝率 44%／45%；平均 +0.12%／+0.02%；比同期成交額≥3 億的一般股票多 +2.0%／+2.2%。
+# 舊法（法人占比前 5、5 天 +5%/−7%）同期：勝率 45%／46%，平均 −0.82%／−0.63%。
+MID_BT = {"periods": ["2026/6–8 月", "2026/9–11 月"], "n": [159, 126], "win": [44.0, 45.2], "avg": [0.12, 0.02],
+          "excess": [2.02, 2.20], "old_avg": [-0.82, -0.63], "old_win": [45.3, 45.7], "cost": 0.45,
+          "universe": "全部上市櫃約 1,950 檔，每天只用當天成交額≥3 億的股票"}
+MID_HOLD = 10          # 抱 10 個交易日
+MID_STOP = 0.92        # 停損：−8% 與 −2ATR 取較近者
+
+
+def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 3) -> list[dict]:
+    """相對強勢股：法人近 2 日連買＋離一年高點 10% 內，依「法人買超 ÷ 成交量」排序，同產業 1 檔，取前 3。
+    出場：隔天開盤進場，碰停損（−8% 或 −2ATR，取較近者）就出，否則抱滿 10 個交易日收盤出。"""
     pool = []
     for s in stocks.values():
         if s["gates"] or not s.get("insti") or not s.get("volume") or not is_stock(s["code"]):
@@ -250,48 +262,39 @@ def midterm_picks(stocks: dict, regime: dict, breaker_on: bool, top_n: int = 5) 
         ins = s.get("insti_hist") or []
         if len(ins) < 2 or not ((ins[-1] or 0) > 0 and (ins[-2] or 0) > 0):
             continue
+        t = s.get("tech") or {}
+        if not t.get("hi52") or s["close"] < t["hi52"] * 0.9:
+            continue
         s["accum"] = s["insti"] / s["volume"] * 100
         pool.append(s)
     pool.sort(key=lambda x: x["accum"], reverse=True)
     picks, used_ind = [], set()
     lt = regime["longterm"]["key"]
     below50 = regime["ma50"] is not None and regime["close"] < regime["ma50"]
-    limit = 2 if lt == "cautious" else top_n
+    why = ("斷路器啟動（新制近期期望值為負）" if breaker_on else f"大盤濾網「{regime['longterm'].get('label', '')}」" if lt in ("watch", "cautious")
+           else "加權指數在 50 日線下" if below50 else "")
+    weak = bool(why)
     for s in pool:
         ind = s.get("industry") or "?"
         if ind in used_ind:
             continue
         t = s.get("tech") or {}
-        conds = {
-            "漲幅≤4%": s["pct"] is not None and s["pct"] <= 4,
-            "乖離MA5≤5%": t.get("bias5") is not None and t["bias5"] <= 0.05,
-            "站上MA5與MA20": bool(t.get("ma5") and t.get("ma20") and s["close"] > t["ma5"] and s["close"] > t["ma20"]),
-        }
-        ok = all(conds.values())
-        # 回測（data/exit_study.json）：加權在月線下時進場的推薦期望值為負，站上月線才轉正 → 月線下只觀察
-        if breaker_on or lt in ("watch", "cautious") or below50:
-            status = "👀僅觀察"
-        elif ok:
-            status = "🟢條件符合"
-        else:
-            status = "⏳等回檔"
-        entry_lo = t.get("ma5") or s["close"]
-        atr_stop = s["close"] - 2 * t["atr"] if t.get("atr") else None
-        hard_stop = s["close"] * 0.93
+        c = s["close"]
+        atr_stop = c - 2 * t["atr"] if t.get("atr") else None
+        stop = max(c * MID_STOP, atr_stop) if atr_stop else c * MID_STOP
         picks.append({
             "code": s["code"], "name": s["name"], "market": s["market"], "industry": INDUSTRY.get(ind, ind),
-            "close": s["close"], "pct": s["pct"], "accum": round(s["accum"], 1),
+            "close": c, "pct": s["pct"], "accum": round(s["accum"], 1),
             "insti_2d": [round(x / LOT) for x in (s.get("insti_hist") or [])[-2:]],
             "foreign": round((s.get("foreign") or 0) / LOT), "trust": round((s.get("trust") or 0) / LOT),
-            "ma5": t.get("ma5"), "ma20": t.get("ma20"), "bias5": t.get("bias5"),
-            "conds": conds, "status": status,
-            "entry_zone": [round(entry_lo * 0.99, 2), round(entry_lo * 1.01, 2)],
-            "stop": round(max(hard_stop, atr_stop) if atr_stop else hard_stop, 2),
-            "stop_hard": round(hard_stop, 2), "target": round(s["close"] * 1.05, 2),
+            "from_hi52": round((c / t["hi52"] - 1) * 100, 1), "hi52": t["hi52"],
+            "status": "👀僅觀察" if weak else "📈相對強勢", "why": why,
+            "entry_zone": [round(c * 0.99, 2), round(c * 1.02, 2)],
+            "stop": round(stop, 2), "stop_pct": round((stop / c - 1) * 100, 1), "hold": MID_HOLD,
             "score": s.get("score"),
         })
         used_ind.add(ind)
-        if len(picks) >= limit:
+        if len(picks) >= top_n:
             break
     return picks
 

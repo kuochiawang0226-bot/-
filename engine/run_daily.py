@@ -355,7 +355,8 @@ def build(now: dt.datetime) -> dict:
     sel, dtrec = scorecard.load()
     n1 = try_("中長期補分", lambda: scorecard.score_selection(sel, today), fallback=0)
     n2 = try_("當沖補分", lambda: scorecard.score_daytrade(dtrec, today), fallback=0)
-    st_mid = scorecard.stats(sel, "中長期")
+    st_mid = scorecard.stats(sel, "中長期")          # 舊制（法人占比前 5、5 天 +5%/−7%），只留作對照
+    st_new = scorecard.stats(sel, "相對強勢")        # 新制（2026-12 起）
     st_cmp = scorecard.stats(sel, "綜合評分")
     st_dt = scorecard.stats(dtrec, "當沖")
     # 當沖大盤環境：分數制（取代單一條件就停做），再疊上盤前風向
@@ -373,7 +374,7 @@ def build(now: dt.datetime) -> dict:
                                                   sox.get("down3"), regime["panic_next"], recent,
                                                   "照可進訊號" if len(sig_recent) >= 5 else "開盤價記分")
     stg.apply_premarket(regime, stg.premarket(glob, night, basis))
-    brk = scorecard.breaker(st_mid)
+    brk = scorecard.breaker(st_new, min_n=15)
 
     # ── 9. 選股
     stg.composite_scores(stocks)
@@ -388,7 +389,7 @@ def build(now: dt.datetime) -> dict:
 
     # ── 10. 記錄今日推薦（之後真實記分）
     if today >= basis:
-        scorecard.append(sel, report_date, basis, "中長期", mid, regime["longterm"]["label"])
+        scorecard.append(sel, report_date, basis, "相對強勢", mid, regime["longterm"]["label"])
         scorecard.append(sel, report_date, basis, "綜合評分", cmp_[:5], regime["longterm"]["label"])
         for p in dtp["picks"]:
             p["market"] = stocks[p["code"]]["market"]
@@ -473,8 +474,9 @@ def build(now: dt.datetime) -> dict:
         "breaker": brk, "midterm": mid, "composite": cmp_, "daytrade": dtp, "value": vp,
         "news_accuracy": news_acc,
         "alerts": {"notice": notice, "disposal": {c: f"處置中（{d.get('period', '')}）" for c, d in disposal.items()}},
-        "stats": {"中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt, "當沖訊號": st_sig,
-                  "monthly": scorecard.monthly(sel, "中長期"), "scored_today": {"selection": n1, "daytrade": n2}},
+        "mid_bt": stg.MID_BT,
+        "stats": {"相對強勢": st_new, "中長期": st_mid, "綜合評分": st_cmp, "當沖": st_dt, "當沖訊號": st_sig,
+                  "monthly": scorecard.monthly(sel, "中長期"), "monthly_new": scorecard.monthly(sel, "相對強勢"), "scored_today": {"selection": n1, "daytrade": n2}},
         "quality": quality, "table": table,
     }
     hold["_details"] = priv_details
