@@ -6536,5 +6536,47 @@
   "note": "正常",
   "target": 127.05,
   "stopPrice": 112.53
+ },
+ {
+  "basis": "2026-12-04",
+  "entry_date": "2026-12-03",
+  "type": "相對強勢",
+  "code": "2603",
+  "name": "長榮",
+  "market": "上市",
+  "entry": 269.5,
+  "scored": false,
+  "status": "👀僅觀察",
+  "note": "正常",
+  "stopPrice": 247.94,
+  "hold": 10
+ },
+ {
+  "basis": "2026-12-04",
+  "entry_date": "2026-12-03",
+  "type": "相對強勢",
+  "code": "9933",
+  "name": "中鼎",
+  "market": "上市",
+  "entry": 61.5,
+  "scored": false,
+  "status": "👀僅觀察",
+  "note": "正常",
+  "stopPrice": 56.58,
+  "hold": 10
+ },
+ {
+  "basis": "2026-12-04",
+  "entry_date": "2026-12-03",
+  "type": "相對強勢",
+  "code": "2412",
+  "name": "中華電",
+  "market": "上市",
+  "entry": 159.5,
+  "scored": false,
+  "status": "👀僅觀察",
+  "note": "正常",
+  "stopPrice": 150.4,
+  "hold": 10
  }
 ]
