@@ -1,0 +1,43 @@
+name: history
+# 研究用歷史資料：每 3 小時補一小段（三大法人依日期、全部上市櫃日 K），存到 research 分支，不影響網站。
+# 證交所會限流，所以每次只抓到被擋為止，下次再接著抓；全部補齊後每次只會補最新幾天。
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 取出 research 分支
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$url" research >/dev/null; then
+            git clone -q --depth 1 --branch research "$url" research
+          else
+            mkdir -p research && cd research && git init -q -b research && git remote add origin "$url"
+          fi
+      - name: 補資料
+        run: timeout 1500 python -m engine.history_backfill || true
+      - name: 存回 research 分支
+        run: |
+          cd research
+          git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com add -A
+          git diff --cached --quiet || git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com commit -qm "歷史資料 $(date +%F_%H%M)"
+          git push -q origin research

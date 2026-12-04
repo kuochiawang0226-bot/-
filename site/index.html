@@ -42,6 +42,9 @@ html{background:var(--bg);color:var(--ink)}
 body{color:var(--ink);background-color:var(--bg);background-image:var(--bg-pattern),radial-gradient(900px 620px at 6% -8%,var(--glow-1),transparent 62%),radial-gradient(900px 700px at 104% 108%,var(--glow-2),transparent 58%),radial-gradient(700px 500px at 70% 18%,var(--glow-3),transparent 60%);background-size:640px 360px,auto,auto,auto;background-repeat:repeat,no-repeat,no-repeat,no-repeat;background-attachment:fixed}
 body{font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface-solid)}
+/* 加到主畫面（App 模式）：iOS 26 只要整頁捲動，就會在狀態列下疊一層「捲動邊緣模糊」。改成整頁不動、只有內容區自己捲，系統就不會加那層模糊 */
+html.pwa,html.pwa body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.pwa .app{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 input,select,button,td,th,canvas{font-variant-numeric:tabular-nums}
@@ -1101,6 +1104,10 @@ canvas{max-width:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 "use strict";
+const PWA = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if (PWA) document.documentElement.classList.add("pwa");
+const scroller = () => PWA ? document.querySelector(".app") : window;          // App 模式由內容區捲動
+const scrollPos = () => PWA ? (document.querySelector(".app")?.scrollTop || 0) : scrollY;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1263,7 +1270,7 @@ document.addEventListener("click", e => {
   if (e.target.closest(".gloss .x")) gloss.hidden = true;
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") gloss.hidden = true; if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("term")) { e.preventDefault(); showGloss(e.target); } });
-addEventListener("scroll", () => { if (!gloss.hidden && innerWidth > 900) gloss.hidden = true; }, {passive: true});
+scroller().addEventListener("scroll", () => { if (!gloss.hidden && innerWidth > 900) gloss.hidden = true; }, {passive: true});
 addEventListener("hashchange", () => { gloss.hidden = true; });          // 換頁就收起說明，免得蓋住新頁面
 /* ── 當沖環境：疊上「重大新聞」因子（新聞每次更新就重算），並可點擊看說明 ── */
 const NEWS_STRONG = /戰爭爆發|開戰|宣戰|飛彈(攻擊|襲擊|試射)|空襲|強震|規模\s?[6-9](\.\d)?\s?(級)?地震|停市|暫停交易|熔斷機制|恐攻|政變|戒嚴|主權違約/;
@@ -1444,8 +1451,8 @@ document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.targe
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeMore(); });
 /* 回到最上面：捲動超過畫面高度的 60% 才出現 */
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-addEventListener("scroll", () => { $("#toTop").hidden = scrollY < innerHeight * 0.6; }, {passive: true});
-$("#toTop").addEventListener("click", () => scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"}));
+scroller().addEventListener("scroll", () => { $("#toTop").hidden = scrollPos() < innerHeight * 0.6; }, {passive: true});
+$("#toTop").addEventListener("click", () => scroller().scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"}));
 $("#sheetIn").addEventListener("scroll", e => { $("#toTopSheet").hidden = e.target.scrollTop < innerHeight * 0.6; }, {passive: true});
 $("#toTopSheet").addEventListener("click", () => $("#sheetIn").scrollTo({top: 0, behavior: reduceMotion ? "auto" : "smooth"}));
 function seg(el, cb) {
