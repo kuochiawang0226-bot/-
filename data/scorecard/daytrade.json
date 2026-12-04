@@ -2051,9 +2051,19 @@
   "name": "華通",
   "market": "上市",
   "entry": 235.5,
-  "scored": false,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 235.5,
+  "dayLow": 217.0,
+  "dayClose": 217.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0786,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-04",
@@ -2062,10 +2072,20 @@
   "code": "2408",
   "name": "南亞科",
   "market": "上市",
-  "entry": 369.0,
-  "scored": false,
+  "entry": 385.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 390.0,
+  "dayLow": 356.0,
+  "dayClose": 358.5,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0688,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-04",
@@ -2074,7 +2094,41 @@
   "code": "4958",
   "name": "臻鼎-KY",
   "market": "上市",
-  "entry": 425.0,
+  "entry": 428.5,
+  "scored": true,
+  "status": "",
+  "note": "🟢 可做",
+  "dayHigh": 432.0,
+  "dayLow": 401.0,
+  "dayClose": 406.5,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0513,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-07",
+  "entry_date": "2026-12-04",
+  "type": "當沖",
+  "code": "8358",
+  "name": "金居",
+  "market": "上櫃",
+  "entry": 320.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-07",
+  "entry_date": "2026-12-04",
+  "type": "當沖",
+  "code": "6285",
+  "name": "啟碁",
+  "market": "上市",
+  "entry": 207.0,
   "scored": false,
   "status": "",
   "note": "🟢 可做"
