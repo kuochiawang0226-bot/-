@@ -2116,10 +2116,20 @@
   "code": "8358",
   "name": "金居",
   "market": "上櫃",
-  "entry": 320.0,
-  "scored": false,
+  "entry": 309.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 310.5,
+  "dayLow": 288.0,
+  "dayClose": 288.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.068,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-07",
@@ -2128,10 +2138,20 @@
   "code": "6285",
   "name": "啟碁",
   "market": "上市",
-  "entry": 207.0,
-  "scored": false,
+  "entry": 204.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 205.0,
+  "dayLow": 189.0,
+  "dayClose": 198.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0294,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-07",
@@ -2140,9 +2160,43 @@
   "code": "1815",
   "name": "富喬",
   "market": "上櫃",
-  "entry": 125.5,
+  "entry": 120.5,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 122.5,
+  "dayLow": 113.0,
+  "dayClose": 113.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0622,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-08",
+  "entry_date": "2026-12-07",
+  "type": "當沖",
+  "code": "2344",
+  "name": "華邦電",
+  "market": "上市",
+  "entry": 116.0,
   "scored": false,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-08",
+  "entry_date": "2026-12-07",
+  "type": "當沖",
+  "code": "3029",
+  "name": "零壹",
+  "market": "上市",
+  "entry": 152.0,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
