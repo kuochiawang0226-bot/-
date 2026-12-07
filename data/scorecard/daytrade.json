@@ -2132,5 +2132,17 @@
   "scored": false,
   "status": "",
   "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-07",
+  "entry_date": "2026-12-04",
+  "type": "當沖",
+  "code": "1815",
+  "name": "富喬",
+  "market": "上櫃",
+  "entry": 125.5,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
