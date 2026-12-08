@@ -2182,10 +2182,20 @@
   "code": "2344",
   "name": "華邦電",
   "market": "上市",
-  "entry": 116.0,
-  "scored": false,
+  "entry": 111.0,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 113.5,
+  "dayLow": 107.0,
+  "dayClose": 111.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": 0.0,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-08",
@@ -2194,9 +2204,49 @@
   "code": "3029",
   "name": "零壹",
   "market": "上市",
-  "entry": 152.0,
+  "entry": 142.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 154.0,
+  "dayLow": 137.0,
+  "dayClose": 151.5,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.0669,
+  "signal": {
+   "time": "09:24",
+   "entry": 148.5,
+   "stop": 145.92,
+   "tp": 152.96,
+   "exit": 152.96,
+   "how": "停利",
+   "ret": 2.8
+  }
+ },
+ {
+  "basis": "2026-12-09",
+  "entry_date": "2026-12-08",
+  "type": "當沖",
+  "code": "2344",
+  "name": "華邦電",
+  "market": "上市",
+  "entry": 111.0,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-09",
+  "entry_date": "2026-12-08",
+  "type": "當沖",
+  "code": "8358",
+  "name": "金居",
+  "market": "上櫃",
+  "entry": 290.5,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
