@@ -2232,10 +2232,20 @@
   "code": "2344",
   "name": "華邦電",
   "market": "上市",
-  "entry": 111.0,
-  "scored": false,
+  "entry": 108.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 111.0,
+  "dayLow": 106.5,
+  "dayClose": 109.0,
+  "hit3": false,
+  "stop2": false,
+  "outcome": "小勝",
+  "dayRet": 0.0093,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-09",
@@ -2244,9 +2254,43 @@
   "code": "8358",
   "name": "金居",
   "market": "上櫃",
-  "entry": 290.5,
+  "entry": 288.0,
+  "scored": true,
+  "status": "",
+  "note": "🟢 可做",
+  "dayHigh": 295.0,
+  "dayLow": 273.5,
+  "dayClose": 280.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0278,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-10",
+  "entry_date": "2026-12-09",
+  "type": "當沖",
+  "code": "3715",
+  "name": "定穎投控",
+  "market": "上市",
+  "entry": 148.0,
   "scored": false,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-10",
+  "entry_date": "2026-12-09",
+  "type": "當沖",
+  "code": "2344",
+  "name": "華邦電",
+  "market": "上市",
+  "entry": 109.0,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
