@@ -2276,10 +2276,20 @@
   "code": "3715",
   "name": "定穎投控",
   "market": "上市",
-  "entry": 148.0,
-  "scored": false,
+  "entry": 162.5,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 162.5,
+  "dayLow": 162.5,
+  "dayClose": 162.5,
+  "hit3": false,
+  "stop2": false,
+  "outcome": "小負",
+  "dayRet": 0.0,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-10",
@@ -2288,9 +2298,43 @@
   "code": "2344",
   "name": "華邦電",
   "market": "上市",
-  "entry": 109.0,
+  "entry": 115.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 116.0,
+  "dayLow": 107.5,
+  "dayClose": 109.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0522,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-11",
+  "entry_date": "2026-12-10",
+  "type": "當沖",
+  "code": "2492",
+  "name": "華新科",
+  "market": "上市",
+  "entry": 236.5,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-11",
+  "entry_date": "2026-12-10",
+  "type": "當沖",
+  "code": "3163",
+  "name": "波若威",
+  "market": "上櫃",
+  "entry": 421.5,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
