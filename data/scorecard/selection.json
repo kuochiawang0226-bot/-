@@ -7515,5 +7515,19 @@
   "note": "只觀察",
   "target": 192.15,
   "stopPrice": 170.19
+ },
+ {
+  "basis": "2026-12-14",
+  "entry_date": "2026-12-11",
+  "type": "綜合評分",
+  "code": "2207",
+  "name": "和泰車",
+  "market": "上市",
+  "entry": 540.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "只觀察",
+  "target": 567.0,
+  "stopPrice": 502.2
  }
 ]
