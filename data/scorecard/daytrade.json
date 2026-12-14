@@ -2364,10 +2364,20 @@
   "code": "3715",
   "name": "定穎投控",
   "market": "上市",
-  "entry": 155.5,
-  "scored": false,
+  "entry": 157.5,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 162.5,
+  "dayLow": 144.5,
+  "dayClose": 148.5,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": -0.0571,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-14",
@@ -2376,9 +2386,43 @@
   "code": "2408",
   "name": "南亞科",
   "market": "上市",
-  "entry": 303.0,
+  "entry": 310.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 313.5,
+  "dayLow": 283.5,
+  "dayClose": 286.5,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0758,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-15",
+  "entry_date": "2026-12-14",
+  "type": "當沖",
+  "code": "2449",
+  "name": "京元電子",
+  "market": "上市",
+  "entry": 159.0,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-15",
+  "entry_date": "2026-12-14",
+  "type": "當沖",
+  "code": "2317",
+  "name": "鴻海",
+  "market": "上市",
+  "entry": 209.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
