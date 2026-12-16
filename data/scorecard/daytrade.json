@@ -2452,10 +2452,20 @@
   "code": "3715",
   "name": "定穎投控",
   "market": "上市",
-  "entry": 148.0,
-  "scored": false,
+  "entry": 146.5,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "dayHigh": 162.0,
+  "dayLow": 136.0,
+  "dayClose": 159.5,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.0887,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-16",
@@ -2464,9 +2474,43 @@
   "code": "6285",
   "name": "啟碁",
   "market": "上市",
-  "entry": 211.5,
+  "entry": 210.0,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 232.5,
+  "dayLow": 198.0,
+  "dayClose": 232.5,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.1071,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-17",
+  "entry_date": "2026-12-16",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 406.0,
   "scored": false,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-17",
+  "entry_date": "2026-12-16",
+  "type": "當沖",
+  "code": "1815",
+  "name": "富喬",
+  "market": "上櫃",
+  "entry": 97.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
