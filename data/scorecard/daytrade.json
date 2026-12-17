@@ -2512,5 +2512,17 @@
   "scored": false,
   "status": "",
   "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-17",
+  "entry_date": "2026-12-16",
+  "type": "當沖",
+  "code": "2313",
+  "name": "華通",
+  "market": "上市",
+  "entry": 174.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
