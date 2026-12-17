@@ -1,1 +1,1 @@
-{"updated":"2026-12-17T18:11","from":"2024-06-01","trading_days":618,"inst_tw":618,"inst_tp":617,"bars":1991,"bars_left":0,"last_run":{"bars":1,"tp":[0,"2026-12-16 失敗：HTTPSConnectionPool(host='www.tpex.org.tw', port=443): Read timed out."],"tw":[1,"完成"]}}
+{"updated":"2026-12-18T01:58","from":"2024-06-01","trading_days":618,"inst_tw":618,"inst_tp":618,"bars":1991,"bars_left":0,"last_run":{"bars":0,"tp":[1,"完成"],"tw":[0,"完成"]}}
