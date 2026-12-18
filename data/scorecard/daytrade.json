@@ -2568,10 +2568,26 @@
   "code": "2327",
   "name": "國巨*",
   "market": "上市",
-  "entry": 351.0,
-  "scored": false,
+  "entry": 358.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 363.0,
+  "dayLow": 341.0,
+  "dayClose": 346.5,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0321,
+  "signal": {
+   "time": "09:57",
+   "entry": 358.5,
+   "stop": 353.12,
+   "tp": 369.25,
+   "exit": 353.12,
+   "how": "停損",
+   "ret": -1.7
+  }
  },
  {
   "basis": "2026-12-18",
@@ -2580,7 +2596,41 @@
   "code": "6770",
   "name": "力積電",
   "market": "上市",
-  "entry": 49.0,
+  "entry": 50.6,
+  "scored": true,
+  "status": "",
+  "note": "🟢 可做",
+  "dayHigh": 50.8,
+  "dayLow": 46.85,
+  "dayClose": 47.4,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0632,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-21",
+  "entry_date": "2026-12-18",
+  "type": "當沖",
+  "code": "2313",
+  "name": "華通",
+  "market": "上市",
+  "entry": 187.0,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2026-12-21",
+  "entry_date": "2026-12-18",
+  "type": "當沖",
+  "code": "4916",
+  "name": "事欣科",
+  "market": "上市",
+  "entry": 115.5,
   "scored": false,
   "status": "",
   "note": "🟢 可做"
