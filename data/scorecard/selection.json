@@ -8736,5 +8736,19 @@
   "note": "保守",
   "target": 134.925,
   "stopPrice": 119.505
+ },
+ {
+  "basis": "2026-12-21",
+  "entry_date": "2026-12-18",
+  "type": "綜合評分",
+  "code": "9939",
+  "name": "宏全",
+  "market": "上市",
+  "entry": 131.5,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "保守",
+  "target": 138.075,
+  "stopPrice": 122.295
  }
 ]
