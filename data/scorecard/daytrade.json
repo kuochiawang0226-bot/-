@@ -2618,10 +2618,20 @@
   "code": "2313",
   "name": "華通",
   "market": "上市",
-  "entry": 187.0,
-  "scored": false,
+  "entry": 193.0,
+  "scored": true,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🟢 可做",
+  "dayHigh": 195.0,
+  "dayLow": 179.0,
+  "dayClose": 180.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0674,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-21",
@@ -2630,9 +2640,43 @@
   "code": "4916",
   "name": "事欣科",
   "market": "上市",
-  "entry": 115.5,
+  "entry": 118.5,
+  "scored": true,
+  "status": "",
+  "note": "🟢 可做",
+  "dayHigh": 120.0,
+  "dayLow": 111.0,
+  "dayClose": 111.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0633,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-22",
+  "entry_date": "2026-12-21",
+  "type": "當沖",
+  "code": "2359",
+  "name": "所羅門",
+  "market": "上市",
+  "entry": 120.0,
   "scored": false,
   "status": "",
-  "note": "🟢 可做"
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-22",
+  "entry_date": "2026-12-21",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 431.0,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
