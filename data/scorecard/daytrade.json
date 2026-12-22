@@ -2663,9 +2663,25 @@
   "name": "所羅門",
   "market": "上市",
   "entry": 120.0,
-  "scored": false,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 123.0,
+  "dayLow": 116.0,
+  "dayClose": 123.0,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": 0.025,
+  "signal": {
+   "time": "09:52",
+   "entry": 120.5,
+   "stop": 118.4,
+   "tp": 124.12,
+   "exit": 118.4,
+   "how": "停損",
+   "ret": -1.94
+  }
  },
  {
   "basis": "2026-12-22",
@@ -2674,9 +2690,49 @@
   "code": "3189",
   "name": "景碩",
   "market": "上市",
-  "entry": 431.0,
+  "entry": 421.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 433.0,
+  "dayLow": 389.5,
+  "dayClose": 393.5,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0653,
+  "signal": {
+   "time": "09:32",
+   "entry": 422.0,
+   "stop": 416.49,
+   "tp": 434.66,
+   "exit": 416.49,
+   "how": "停損",
+   "ret": -1.51
+  }
+ },
+ {
+  "basis": "2026-12-23",
+  "entry_date": "2026-12-22",
+  "type": "當沖",
+  "code": "6690",
+  "name": "安碁資訊",
+  "market": "上櫃",
+  "entry": 375.0,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-23",
+  "entry_date": "2026-12-22",
+  "type": "當沖",
+  "code": "3260",
+  "name": "威剛",
+  "market": "上櫃",
+  "entry": 342.0,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
