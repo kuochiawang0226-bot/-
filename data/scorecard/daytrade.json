@@ -2718,10 +2718,26 @@
   "code": "6690",
   "name": "安碁資訊",
   "market": "上櫃",
-  "entry": 375.0,
-  "scored": false,
+  "entry": 369.0,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "dayHigh": 407.5,
+  "dayLow": 361.0,
+  "dayClose": 396.0,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.0732,
+  "signal": {
+   "time": "09:23",
+   "entry": 390.0,
+   "stop": 384.53,
+   "tp": 401.7,
+   "exit": 384.53,
+   "how": "停損",
+   "ret": -1.6
+  }
  },
  {
   "basis": "2026-12-23",
@@ -2730,9 +2746,49 @@
   "code": "3260",
   "name": "威剛",
   "market": "上櫃",
-  "entry": 342.0,
+  "entry": 337.5,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 345.0,
+  "dayLow": 335.0,
+  "dayClose": 338.0,
+  "hit3": false,
+  "stop2": false,
+  "outcome": "小勝",
+  "dayRet": 0.0015,
+  "signal": {
+   "time": "09:15",
+   "entry": 341.5,
+   "stop": 337.23,
+   "tp": 351.75,
+   "exit": 337.23,
+   "how": "停損",
+   "ret": -1.45
+  }
+ },
+ {
+  "basis": "2026-12-24",
+  "entry_date": "2026-12-23",
+  "type": "當沖",
+  "code": "3715",
+  "name": "定穎投控",
+  "market": "上市",
+  "entry": 151.5,
   "scored": false,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2026-12-24",
+  "entry_date": "2026-12-23",
+  "type": "當沖",
+  "code": "3704",
+  "name": "合勤控",
+  "market": "上市",
+  "entry": 55.9,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
