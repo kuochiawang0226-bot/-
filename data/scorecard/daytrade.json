@@ -2774,10 +2774,20 @@
   "code": "3715",
   "name": "定穎投控",
   "market": "上市",
-  "entry": 151.5,
-  "scored": false,
+  "entry": 155.0,
+  "scored": true,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🔴 停做",
+  "dayHigh": 160.5,
+  "dayLow": 148.0,
+  "dayClose": 159.5,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.029,
+  "signal": {
+   "none": true
+  }
  },
  {
   "basis": "2026-12-24",
@@ -2786,9 +2796,43 @@
   "code": "3704",
   "name": "合勤控",
   "market": "上市",
-  "entry": 55.9,
+  "entry": 56.0,
+  "scored": true,
+  "status": "",
+  "note": "🔴 停做",
+  "dayHigh": 57.5,
+  "dayLow": 53.0,
+  "dayClose": 54.7,
+  "hit3": false,
+  "stop2": true,
+  "outcome": "loss",
+  "dayRet": -0.0232,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-25",
+  "entry_date": "2026-12-24",
+  "type": "當沖",
+  "code": "6213",
+  "name": "聯茂",
+  "market": "上市",
+  "entry": 407.5,
   "scored": false,
   "status": "",
-  "note": "🔴 停做"
+  "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-25",
+  "entry_date": "2026-12-24",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 357.5,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
