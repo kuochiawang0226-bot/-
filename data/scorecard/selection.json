@@ -9212,5 +9212,19 @@
   "note": "保守",
   "target": 131.775,
   "stopPrice": 116.715
+ },
+ {
+  "basis": "2026-12-25",
+  "entry_date": "2026-12-24",
+  "type": "綜合評分",
+  "code": "6199",
+  "name": "天品",
+  "market": "上櫃",
+  "entry": 190.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "保守",
+  "target": 199.5,
+  "stopPrice": 176.7
  }
 ]
