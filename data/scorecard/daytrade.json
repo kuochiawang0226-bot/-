@@ -2834,5 +2834,29 @@
   "scored": false,
   "status": "",
   "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-28",
+  "entry_date": "2026-12-24",
+  "type": "當沖",
+  "code": "6213",
+  "name": "聯茂",
+  "market": "上市",
+  "entry": 407.5,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-28",
+  "entry_date": "2026-12-24",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 357.5,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
