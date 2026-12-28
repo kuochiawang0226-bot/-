@@ -197,76 +197,76 @@
    "name": "只在大盤站上月線時進場",
    "by_rule": {
     "A": {
-     "n": 243,
-     "win_rate": 52.3,
+     "n": 249,
+     "win_rate": 51.0,
      "avg_win": 3.05,
-     "avg_loss": -2.93,
-     "payoff": 1.04,
-     "expectancy": 0.19,
-     "total": 46.8
+     "avg_loss": -2.98,
+     "payoff": 1.02,
+     "expectancy": 0.1,
+     "total": 24.0
     },
     "B": {
-     "n": 243,
-     "win_rate": 45.7,
+     "n": 249,
+     "win_rate": 44.6,
      "avg_win": 4.44,
-     "avg_loss": -3.96,
+     "avg_loss": -3.95,
      "payoff": 1.12,
-     "expectancy": -0.13,
-     "total": -30.4
+     "expectancy": -0.21,
+     "total": -51.9
     },
     "C": {
-     "n": 243,
-     "win_rate": 41.2,
+     "n": 249,
+     "win_rate": 40.2,
      "avg_win": 4.35,
-     "avg_loss": -3.66,
-     "payoff": 1.19,
-     "expectancy": -0.36,
-     "total": -87.8
+     "avg_loss": -3.64,
+     "payoff": 1.2,
+     "expectancy": -0.43,
+     "total": -107.0
     },
     "D": {
-     "n": 243,
-     "win_rate": 44.0,
+     "n": 249,
+     "win_rate": 43.0,
      "avg_win": 5.85,
-     "avg_loss": -4.35,
-     "payoff": 1.34,
-     "expectancy": 0.14,
-     "total": 33.6
+     "avg_loss": -4.32,
+     "payoff": 1.35,
+     "expectancy": 0.05,
+     "total": 12.1
     },
     "E": {
-     "n": 243,
-     "win_rate": 42.0,
+     "n": 249,
+     "win_rate": 41.0,
      "avg_win": 4.87,
-     "avg_loss": -4.55,
-     "payoff": 1.07,
-     "expectancy": -0.6,
-     "total": -144.7
+     "avg_loss": -4.52,
+     "payoff": 1.08,
+     "expectancy": -0.67,
+     "total": -168.0
     },
     "F": {
-     "n": 243,
-     "win_rate": 39.5,
+     "n": 249,
+     "win_rate": 38.6,
      "avg_win": 6.44,
-     "avg_loss": -4.11,
+     "avg_loss": -4.09,
      "payoff": 1.57,
-     "expectancy": 0.06,
-     "total": 13.9
+     "expectancy": -0.03,
+     "total": -7.5
     },
     "G": {
-     "n": 243,
-     "win_rate": 48.1,
+     "n": 249,
+     "win_rate": 47.0,
      "avg_win": 3.34,
-     "avg_loss": -2.8,
-     "payoff": 1.19,
-     "expectancy": 0.16,
-     "total": 38.2
+     "avg_loss": -2.85,
+     "payoff": 1.17,
+     "expectancy": 0.06,
+     "total": 14.6
     },
     "H": {
-     "n": 243,
-     "win_rate": 49.0,
+     "n": 249,
+     "win_rate": 47.8,
      "avg_win": 6.89,
-     "avg_loss": -6.85,
-     "payoff": 1.01,
-     "expectancy": -0.12,
-     "total": -29.9
+     "avg_loss": -6.72,
+     "payoff": 1.03,
+     "expectancy": -0.21,
+     "total": -53.5
     }
    }
   },
@@ -509,76 +509,76 @@
    "name": "大盤月線之上＋個股趨勢＋不追高",
    "by_rule": {
     "A": {
-     "n": 111,
-     "win_rate": 53.2,
+     "n": 115,
+     "win_rate": 51.3,
      "avg_win": 2.75,
-     "avg_loss": -2.83,
+     "avg_loss": -2.82,
      "payoff": 0.97,
-     "expectancy": 0.13,
-     "total": 14.8
+     "expectancy": 0.04,
+     "total": 4.2
     },
     "B": {
-     "n": 111,
-     "win_rate": 49.5,
+     "n": 115,
+     "win_rate": 47.8,
      "avg_win": 4.1,
-     "avg_loss": -3.76,
-     "payoff": 1.09,
-     "expectancy": 0.14,
-     "total": 15.1
+     "avg_loss": -3.69,
+     "payoff": 1.11,
+     "expectancy": 0.04,
+     "total": 4.4
     },
     "C": {
-     "n": 111,
-     "win_rate": 45.0,
+     "n": 115,
+     "win_rate": 43.5,
      "avg_win": 4.0,
-     "avg_loss": -3.7,
-     "payoff": 1.08,
-     "expectancy": -0.23,
-     "total": -25.5
+     "avg_loss": -3.63,
+     "payoff": 1.1,
+     "expectancy": -0.31,
+     "total": -35.8
     },
     "D": {
-     "n": 111,
-     "win_rate": 52.3,
+     "n": 115,
+     "win_rate": 50.4,
      "avg_win": 5.69,
-     "avg_loss": -4.44,
-     "payoff": 1.28,
-     "expectancy": 0.85,
-     "total": 94.8
+     "avg_loss": -4.32,
+     "payoff": 1.32,
+     "expectancy": 0.73,
+     "total": 84.1
     },
     "E": {
-     "n": 111,
-     "win_rate": 45.9,
+     "n": 115,
+     "win_rate": 44.3,
      "avg_win": 4.21,
-     "avg_loss": -3.91,
-     "payoff": 1.08,
-     "expectancy": -0.18,
-     "total": -19.7
+     "avg_loss": -3.83,
+     "payoff": 1.1,
+     "expectancy": -0.26,
+     "total": -30.4
     },
     "F": {
-     "n": 111,
-     "win_rate": 49.5,
+     "n": 115,
+     "win_rate": 47.8,
      "avg_win": 6.92,
-     "avg_loss": -4.06,
-     "payoff": 1.7,
-     "expectancy": 1.38,
-     "total": 153.4
+     "avg_loss": -3.97,
+     "payoff": 1.74,
+     "expectancy": 1.24,
+     "total": 142.7
     },
     "G": {
-     "n": 111,
-     "win_rate": 50.5,
+     "n": 115,
+     "win_rate": 48.7,
      "avg_win": 2.97,
      "avg_loss": -2.67,
      "payoff": 1.11,
-     "expectancy": 0.18,
-     "total": 19.5
+     "expectancy": 0.08,
+     "total": 8.8
     },
     "H": {
-     "n": 111,
-     "win_rate": 56.8,
+     "n": 115,
+     "win_rate": 54.8,
      "avg_win": 7.48,
-     "avg_loss": -6.69,
-     "payoff": 1.12,
-     "expectancy": 1.35,
-     "total": 149.9
+     "avg_loss": -6.38,
+     "payoff": 1.17,
+     "expectancy": 1.21,
+     "total": 139.2
     }
    }
   }
