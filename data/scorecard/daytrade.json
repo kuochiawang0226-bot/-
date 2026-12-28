@@ -2842,10 +2842,26 @@
   "code": "6213",
   "name": "聯茂",
   "market": "上市",
-  "entry": 407.5,
-  "scored": false,
+  "entry": 390.0,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "dayHigh": 423.0,
+  "dayLow": 382.0,
+  "dayClose": 410.0,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.0513,
+  "signal": {
+   "time": "10:54",
+   "entry": 408.5,
+   "stop": 402.2,
+   "tp": 420.75,
+   "exit": 407.5,
+   "how": "收盤前出場",
+   "ret": -0.44
+  }
  },
  {
   "basis": "2026-12-28",
@@ -2854,7 +2870,41 @@
   "code": "3189",
   "name": "景碩",
   "market": "上市",
-  "entry": 357.5,
+  "entry": 346.5,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 362.5,
+  "dayLow": 331.0,
+  "dayClose": 356.0,
+  "hit3": true,
+  "stop2": true,
+  "outcome": "ambiguous",
+  "dayRet": 0.0274,
+  "signal": {
+   "none": true
+  }
+ },
+ {
+  "basis": "2026-12-29",
+  "entry_date": "2026-12-28",
+  "type": "當沖",
+  "code": "6213",
+  "name": "聯茂",
+  "market": "上市",
+  "entry": 410.0,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-29",
+  "entry_date": "2026-12-28",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 356.0,
   "scored": false,
   "status": "",
   "note": "🟡 減量"
