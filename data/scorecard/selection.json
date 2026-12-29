@@ -9856,5 +9856,33 @@
   "note": "正常",
   "target": 48.3,
   "stopPrice": 42.78
+ },
+ {
+  "basis": "2026-12-30",
+  "entry_date": "2026-12-29",
+  "type": "綜合評分",
+  "code": "3293",
+  "name": "鈊象",
+  "market": "上櫃",
+  "entry": 818.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "正常",
+  "target": 858.9,
+  "stopPrice": 760.74
+ },
+ {
+  "basis": "2026-12-30",
+  "entry_date": "2026-12-29",
+  "type": "綜合評分",
+  "code": "6199",
+  "name": "天品",
+  "market": "上櫃",
+  "entry": 191.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "正常",
+  "target": 200.55,
+  "stopPrice": 177.63
  }
 ]

@@ -2958,5 +2958,17 @@
   "scored": false,
   "status": "",
   "note": "🟡 減量"
+ },
+ {
+  "basis": "2026-12-30",
+  "entry_date": "2026-12-29",
+  "type": "當沖",
+  "code": "6245",
+  "name": "立端",
+  "market": "上櫃",
+  "entry": 165.5,
+  "scored": false,
+  "status": "",
+  "note": "🟡 減量"
  }
 ]
