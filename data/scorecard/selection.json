@@ -9742,5 +9742,33 @@
   "note": "只觀察",
   "target": 62.895,
   "stopPrice": 55.707
+ },
+ {
+  "basis": "2026-12-29",
+  "entry_date": "2026-12-28",
+  "type": "綜合評分",
+  "code": "3029",
+  "name": "零壹",
+  "market": "上市",
+  "entry": 164.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "只觀察",
+  "target": 172.2,
+  "stopPrice": 152.52
+ },
+ {
+  "basis": "2026-12-29",
+  "entry_date": "2026-12-28",
+  "type": "綜合評分",
+  "code": "2412",
+  "name": "中華電",
+  "market": "上市",
+  "entry": 169.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "只觀察",
+  "target": 177.45,
+  "stopPrice": 157.17
  }
 ]
