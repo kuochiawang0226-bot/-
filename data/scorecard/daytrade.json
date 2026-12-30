@@ -2819,9 +2819,10 @@
   "name": "聯茂",
   "market": "上市",
   "entry": 407.5,
-  "scored": false,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "outcome": "no_data"
  },
  {
   "basis": "2026-12-25",
@@ -2831,9 +2832,10 @@
   "name": "景碩",
   "market": "上市",
   "entry": 357.5,
-  "scored": false,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "outcome": "no_data"
  },
  {
   "basis": "2026-12-28",
