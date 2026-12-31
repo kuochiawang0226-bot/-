@@ -3016,10 +3016,26 @@
   "code": "6213",
   "name": "聯茂",
   "market": "上市",
-  "entry": 432.0,
-  "scored": false,
+  "entry": 416.5,
+  "scored": true,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟡 減量",
+  "dayHigh": 437.0,
+  "dayLow": 413.0,
+  "dayClose": 421.0,
+  "hit3": true,
+  "stop2": false,
+  "outcome": "win",
+  "dayRet": 0.0108,
+  "signal": {
+   "time": "09:15",
+   "entry": 419.5,
+   "stop": 414.92,
+   "tp": 432.09,
+   "exit": 432.09,
+   "how": "停利",
+   "ret": 2.8
+  }
  },
  {
   "basis": "2026-12-31",
@@ -3028,9 +3044,49 @@
   "code": "3189",
   "name": "景碩",
   "market": "上市",
-  "entry": 395.5,
+  "entry": 380.0,
+  "scored": true,
+  "status": "",
+  "note": "🟡 減量",
+  "dayHigh": 404.5,
+  "dayLow": 377.0,
+  "dayClose": 393.5,
+  "hit3": true,
+  "stop2": false,
+  "outcome": "win",
+  "dayRet": 0.0355,
+  "signal": {
+   "time": "09:16",
+   "entry": 389.0,
+   "stop": 382.4,
+   "tp": 400.67,
+   "exit": 400.67,
+   "how": "停利",
+   "ret": 2.8
+  }
+ },
+ {
+  "basis": "2027-01-01",
+  "entry_date": "2026-12-31",
+  "type": "當沖",
+  "code": "6416",
+  "name": "瑞祺電通",
+  "market": "上市",
+  "entry": 227.0,
   "scored": false,
   "status": "",
-  "note": "🟡 減量"
+  "note": "🟢 可做"
+ },
+ {
+  "basis": "2027-01-01",
+  "entry_date": "2026-12-31",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 393.5,
+  "scored": false,
+  "status": "",
+  "note": "🟢 可做"
  }
 ]
