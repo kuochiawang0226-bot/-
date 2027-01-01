@@ -3088,5 +3088,29 @@
   "scored": false,
   "status": "",
   "note": "🟢 可做"
+ },
+ {
+  "basis": "2027-01-04",
+  "entry_date": "2026-12-31",
+  "type": "當沖",
+  "code": "6416",
+  "name": "瑞祺電通",
+  "market": "上市",
+  "entry": 227.0,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
+ },
+ {
+  "basis": "2027-01-04",
+  "entry_date": "2026-12-31",
+  "type": "當沖",
+  "code": "3189",
+  "name": "景碩",
+  "market": "上市",
+  "entry": 393.5,
+  "scored": false,
+  "status": "",
+  "note": "🔴 停做"
  }
 ]
