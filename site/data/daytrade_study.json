@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31",
+ "generated": "2027-01-01",
  "cost_pct": 0.2,
  "n": 142,
  "period": [
@@ -84,28 +84,31 @@
   {
    "name": "外資期貨淨空 ≥ 6 萬口",
    "on": {
-    "n": 142,
-    "win_rate": 32.4,
-    "avg": -0.48,
-    "total": -67.8
+    "n": 127,
+    "win_rate": 32.3,
+    "avg": -0.47,
+    "total": -59.4
    },
    "off": {
-    "n": 0
+    "n": 15,
+    "win_rate": 33.3,
+    "avg": -0.56,
+    "total": -8.4
    }
   },
   {
    "name": "外資期貨空單 5 日增加 ≥ 1 萬口",
    "on": {
-    "n": 12,
-    "win_rate": 8.3,
-    "avg": -1.16,
-    "total": -13.9
+    "n": 10,
+    "win_rate": 10.0,
+    "avg": -0.95,
+    "total": -9.5
    },
    "off": {
-    "n": 130,
-    "win_rate": 34.6,
-    "avg": -0.41,
-    "total": -53.9
+    "n": 132,
+    "win_rate": 34.1,
+    "avg": -0.44,
+    "total": -58.3
    }
   },
   {
@@ -1114,8 +1117,8 @@
    "panic": false,
    "vol_ratio": 1.0705077202936226,
    "range20": 22.822950665898123,
-   "oi": -109983.0,
-   "oi_chg5": -6551.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1199,8 +1202,8 @@
    "panic": true,
    "vol_ratio": 0.7445641271568559,
    "range20": 22.822950665898123,
-   "oi": -96978.0,
-   "oi_chg5": 13005.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1233,8 +1236,8 @@
    "panic": false,
    "vol_ratio": 0.634689844205787,
    "range20": 21.207694329327143,
-   "oi": -97463.0,
-   "oi_chg5": 10612.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1250,8 +1253,8 @@
    "panic": false,
    "vol_ratio": 0.696660323059839,
    "range20": 21.207694329327143,
-   "oi": -100001.0,
-   "oi_chg5": 6687.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1301,8 +1304,8 @@
    "panic": false,
    "vol_ratio": 1.1023690329978129,
    "range20": 16.678465940800848,
-   "oi": -99571.0,
-   "oi_chg5": -2108.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1318,8 +1321,8 @@
    "panic": false,
    "vol_ratio": 0.9519457848461357,
    "range20": 16.678465940800848,
-   "oi": -101935.0,
-   "oi_chg5": -1934.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1352,8 +1355,8 @@
    "panic": false,
    "vol_ratio": 0.9519533997322129,
    "range20": 16.456207762105546,
-   "oi": -107488.0,
-   "oi_chg5": -15556.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
@@ -1420,8 +1423,8 @@
    "panic": false,
    "vol_ratio": 0.7401719459981948,
    "range20": 16.456207762105546,
-   "oi": -101994.0,
-   "oi_chg5": 5494.0,
+   "oi": null,
+   "oi_chg5": null,
    "down_up": null,
    "down_gt_up": null,
    "sox_down3": false
