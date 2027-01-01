@@ -10052,5 +10052,19 @@
   "note": "正常",
   "target": 62.475,
   "stopPrice": 55.335
+ },
+ {
+  "basis": "2027-01-01",
+  "entry_date": "2026-12-31",
+  "type": "綜合評分",
+  "code": "1476",
+  "name": "儒鴻",
+  "market": "上市",
+  "entry": 388.0,
+  "scored": false,
+  "status": "👀 觀察",
+  "note": "正常",
+  "target": 407.4,
+  "stopPrice": 360.84
  }
 ]
